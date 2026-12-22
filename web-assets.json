@@ -5,7 +5,9 @@
   "files": [
     "README.md",
     "app.js",
+    "assist.js",
     "common.css",
+    "finish.css",
     "index.html",
     "ort-license.txt",
     "ort-wasm-simd-threaded.mjs",
