@@ -17,6 +17,20 @@ html('#work',`<div class="panel stack">
 <div class="panel stack"><div class="between"><h2>Har bir kadrdagi transport soni</h2><button id="csv" class="light sm">Hodisalar · CSV ↓</button></div><div id="chart"></div><div id="events"></div></div>`)
 const cv=$('#track'),ctx=cv.getContext('2d'),video=$('#src'),line=()=>+$('#line').value/100
 let events=[],history=[],source='',session,ort,cancel=false
+
+$('#totals').insertAdjacentHTML('afterend',`<div class="panel stack"><h2>Qo‘lda sanash bilan tekshirish</h2><small>Aynan tahlil qilingan kadrlarni sanang. Bir xil chiziq va ikki yo‘nalishni ishlating.</small><div class="fields"><label>↑ Yuqoriga<input id="refUp" type="number" step="1" min="0" required></label><label>↓ Pastga<input id="refDown" type="number" step="1" min="0" required></label></div><output id="countError" role="status"></output><button type="button" class="compact" id="auditSave">Solishtirish · CSV</button></div>`)
+function audit(){
+ const up=events.filter(e=>e.direction==='up').length,down=events.length-up,a=$('#refUp'),b=$('#refDown')
+ const ok=history.length&&a.checkValidity()&&b.checkValidity()
+ $('#auditSave').disabled=!ok
+ const du=Math.abs(up-a.valueAsNumber),dd=Math.abs(down-b.valueAsNumber)
+ $('#countError').textContent=ok?`Mutlaq farq · ↑ ${du} · ↓ ${dd} · Ikki yo‘nalishda o‘rtacha ${(du+dd)/2}`:'Ikkala sanoqni ham kiriting.'
+ $('#auditSave').onclick=()=>save('counts.csv',`direction,frames,line_pct,manual,model,absolute_error\nup,${history.length},${$('#line').value},${a.valueAsNumber},${up},${du}\ndown,${history.length},${$('#line').value},${b.valueAsNumber},${down},${dd}`)
+}
+function resetAudit(){$('#refUp').value=$('#refDown').value='';audit()}
+$('#refUp').oninput=$('#refDown').oninput=audit
+for(const q of ['#line','#videoFile','#fps','#run','#reset'])$(q).addEventListener(q==='#line'?'input':q==='#videoFile'||q==='#fps'?'change':'click',resetAudit)
+
 const lineY=()=>cv.height*line()
 function draw(boxes,i){
  if(!source){
@@ -40,6 +54,7 @@ function counts(){
  html('#totals',stat('Kesib o‘tdi',events.length)+stat('↑ Yuqoriga',up)+stat('↓ Pastga',events.length-up))
 }
 function results(){
+ audit()
  counts();html('#chart',history.length?plot([['Transport soni',history,'#00796a']]):'')
  html('#events',events.length?table(['Kadr','Yo‘nalish','Tur','Iz'],events.map(e=>[e.frame+1,e.direction==='up'?'Yuqoriga':'Pastga',e.kind,e.track])):'Kesib o‘tish aniqlanmadi.')
 }
@@ -95,6 +110,7 @@ $('#run').onclick=action(async()=>{
  try{
   if(!session){notice('YOLOv10n yuklanmoqda…');ort=await import('./ort.wasm.min.mjs');ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('./',location.href).href;session=await ort.InferenceSession.create('./yolo.onnx',{executionProviders:['wasm']})}
   const fps=+$('#fps').value,N=Math.min(240,Math.ceil(video.duration*fps)),tracks=new Map()
+  resetAudit()
   events=[];history=[];results()
   for(let f=0;f<N&&!cancel;f++){
    if(video.currentTime!==f/fps){const wait=ready('seeked');video.currentTime=f/fps;await wait}
