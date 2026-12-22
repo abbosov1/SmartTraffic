@@ -1,0 +1,30 @@
+{
+  "name": "Smart Traffic",
+  "port": 8918,
+  "page": "",
+  "files": [
+    "README.md",
+    "app.js",
+    "common.css",
+    "index.html",
+    "ort-license.txt",
+    "ort-wasm-simd-threaded.mjs",
+    "ort-wasm-simd-threaded.wasm",
+    "ort.wasm.min.mjs",
+    "report.json",
+    "tools.js",
+    "trace.json",
+    "yolo-license.txt",
+    "yolo.onnx"
+  ],
+  "assets": {
+    "ort-wasm-simd-threaded.wasm": {
+      "url": "https://huggingface.co/spaces/abbosov/smart-traffic/resolve/main/ort-wasm-simd-threaded.wasm",
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15"
+    },
+    "yolo.onnx": {
+      "url": "https://huggingface.co/spaces/abbosov/smart-traffic/resolve/main/yolo.onnx",
+      "sha256": "a77dd863933f184a19e84361c64b788228a7c7dacc2c78939239a96ad3efca3b"
+    }
+  }
+}
