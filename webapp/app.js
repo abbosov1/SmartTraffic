@@ -1,4 +1,5 @@
 import {$,html,notice,stat,plot,action,save,table,load} from './tools.js'
+import {crossing,replay} from './crossing.mjs'
 const sample=await load('trace.json'),categories={2:'car',3:'motorcycle',5:'bus',7:'truck'}
 html('#work',`<div class="panel stack">
 <div class="between"><h2 id="title">Namunadagi transport izlari</h2><button class="light sm" id="reset">Namunani ko‘rish</button></div>
@@ -56,17 +57,11 @@ function counts(){
 function results(){
  audit()
  counts();html('#chart',history.length?plot([['Transport soni',history,'#00796a']]):'')
- html('#events',events.length?table(['Kadr','Yo‘nalish','Tur','Iz'],events.map(e=>[e.frame+1,e.direction==='up'?'Yuqoriga':'Pastga',e.kind,e.track])):'Kesib o‘tish aniqlanmadi.')
+ html('#events',events.length?table(['Tasdiq kadri','Yo‘nalish','Tur','Iz'],events.map(e=>[e.frame+1,e.direction==='up'?'Yuqoriga':'Pastga',e.kind,e.track])):'Kesib o‘tish aniqlanmadi.')
 }
 function demo(){
- const a=+$('#frame').value,side=new Map(),done=new Set()
- events=[];history=sample.frames.map((boxes,i)=>{
-  for(const [,y,,b,kind,id] of boxes){
-   const v=(y+b)/2-line()*sample.h;if(Math.abs(v)<=3)continue
-   if(side.has(id)&&side.get(id)*v<0&&!done.has(id)){events.push({frame:i,kind,track:id,direction:v<0?'up':'down'});done.add(id)}
-   side.set(id,v)
-  }return boxes.length
- })
+ const a=+$('#frame').value
+ ;({events,history}=replay(sample,line()))
  draw(sample.frames[a].map(([l,t,r,b,k,i])=>[l*864/sample.w,t*486/sample.h,r*864/sample.w,b*486/sample.h,k,i]),a);results()
 }
 $('#frame').oninput=demo
@@ -98,7 +93,7 @@ async function detect(){
  const pred=(await session.run({images:new ort.Tensor('float32',z,[1,3,640,640])}))[session.outputNames[0]].data,out=[]
  for(let i=0;i<pred.length;i+=6){
   const label=categories[pred[i+5]]
-  if(label&&pred[i+4]>=.35)out.push([(pred[i]-x)/s,(pred[i+1]-y)/s,(pred[i+2]-x)/s,(pred[i+3]-y)/s,label])
+  if(label&&pred[i+4]>=.35&&pred[i+2]>pred[i]&&pred[i+3]>pred[i+1])out.push([(pred[i]-x)/s,(pred[i+1]-y)/s,(pred[i+2]-x)/s,(pred[i+3]-y)/s,label])
  }
  return out
 }
@@ -116,7 +111,7 @@ $('#run').onclick=action(async()=>{
    if(video.currentTime!==f/fps){const wait=ready('seeked');video.currentTime=f/fps;await wait}
    const boxes=await detect(),seen=new Set()
    for(const box of boxes){
-    const [l,t,r,b,kind]=box,x=(l+r)/2,y=(t+b)/2,side=Math.abs(y-lineY())<3?0:Math.sign(y-lineY())
+    const [l,t,r,b,kind]=box,x=(l+r)/2,y=(t+b)/2,distance=y-lineY()
     let best=Math.max(24,Math.hypot(r-l,b-t)*.95),id
     for(const [k,v] of tracks){
      if(v.kind!==kind||f-v.f>3||seen.has(k))continue
@@ -125,9 +120,9 @@ $('#run').onclick=action(async()=>{
     }
     id??=tracks.size+1;seen.add(id)
     const v=tracks.get(id)
-    const hit=v&&v.hits>=2&&v.side*side<0&&!v.done
-    if(hit)events.push({frame:f,kind,track:id,direction:side>0?'down':'up'})
-    tracks.set(id,{x,y,kind,f,done:!!hit||v?.done,hits:(v?.hits||0)+1,side:side||v?.side||0,dx:v?(x-v.x)/(f-v.f):0,dy:v?(y-v.y)/(f-v.f):0});box.push(id)
+    const state=crossing(v,distance)
+    if(state.direction)events.push({frame:f,kind,track:id,direction:state.direction})
+    tracks.set(id,{x,y,kind,f,...state,dx:v?(x-v.x)/(f-v.f):0,dy:v?(y-v.y)/(f-v.f):0});box.push(id)
    }
    history.push(boxes.length);draw(boxes,f);counts();notice('Tahlil · '+(f+1)+' / '+N+' kadr')
   }

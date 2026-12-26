@@ -2,9 +2,7 @@
 
 from pathlib import Path
 
-import cv2
 import numpy as np
-import onnxruntime as ort
 from scipy.optimize import linear_sum_assignment
 
 D = Path(__file__).parent / "data"
@@ -12,6 +10,8 @@ TYPES = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
 
 
 def predict(frame, model):
+    import cv2
+
     h, w = frame.shape[:2]
     scale = 640 / max(w, h)
     nw, nh = round(w * scale), round(h * scale)
@@ -45,7 +45,9 @@ class Tracker:
         for i, k in enumerate(keys):
             a, v, t, _, _, _, _ = self.tracks[k]
             pred = a + np.tile(v, 2) * (f - t)
-            for j, (b, _) in enumerate(boxes):
+            for j, (b, label) in enumerate(boxes):
+                if self.tracks[k][-1] != label or f - t > 4:
+                    continue
                 inter = np.prod(
                     np.maximum(
                         0, np.minimum(pred[2:], b[2:]) - np.maximum(pred[:2], b[:2])
@@ -83,7 +85,8 @@ class Tracker:
                         )
                     )
                     done = True
-                side = side or last
+                # Preserve the initial side if crossing precedes confirmation.
+                side = last or side
             else:
                 self.next += 1
                 k = self.next
@@ -97,6 +100,9 @@ class Tracker:
 
 
 def analyze(path, dest, limit=210, line=0.56):
+    import cv2
+    import onnxruntime as ort
+
     cv2.setNumThreads(1)
     op = ort.SessionOptions()
     op.intra_op_num_threads = 3

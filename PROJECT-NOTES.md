@@ -1,5 +1,11 @@
 # Loyiha yangiliklari
 
+## 2026-12-26 · Chiziqdan o‘tishni tasdiqlash
+
+Birinchi ikki kuzatuv orasida o‘tgan transport uchinchi kuzatuvda yangi tomonda qolsa, bir marta sanaladi. Chiziq atrofidagi 3 piksellik tebranish hisobga olinmaydi. Masalan, −6, +6, +8 siljishlari bitta o‘tish beradi. 56% chiziqda saqlangan 210 kadrdan yana 7 ta o‘tish chiqdi, 2 tasi yuqoriga.
+
+Tekshirish uchun `node --test test_crossing.mjs && python -m unittest test_tracker` buyrug‘ini bajaring. Jadvalda tasdiqlangan kadr ko‘rsatiladi. Namuna qo‘lda belgilanmagan. Tur noto‘g‘ri aniqlansa yoki obyekt berkilsa, iz uzilishi mumkin.
+
 ## 2026-12-22 · Amaliy sinov
 
 Chiziqni tanlang. Har ikki yo‘nalishni qo‘lda sanab kiriting. Model bilan mutlaq farqni ko‘ring va taqqoslashni CSV faylga saqlang.
