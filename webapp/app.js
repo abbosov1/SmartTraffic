@@ -15,22 +15,31 @@ html('#work',`<div class="panel stack">
 <small>Video qurilmada qoladi. 100 MB gacha. Dastlabki 240 ta tanlangan kadr tekshiriladi. Model va hisoblash moduli taxminan 22 MB.</small>
 <div class="row"><button id="run" disabled>Videoni tahlil qilish →</button><button class="light" id="stop" hidden>To‘xtatish</button></div></div></div>
 <div id="totals" class="grid3"></div></div>
-<div class="panel stack"><div class="between"><h2>Har bir kadrdagi transport soni</h2><button id="csv" class="light sm">Hodisalar · CSV ↓</button></div><div id="chart"></div><div id="events"></div></div>`)
+<div class="panel stack"><div class="between"><h2>Har bir kadrdagi transport soni</h2><button id="csv" class="light sm">Hodisalar · CSV ↓</button></div><small id="resultScope" role="status"></small><div id="chart"></div><div id="events"></div></div>`)
 const cv=$('#track'),ctx=cv.getContext('2d'),video=$('#src'),line=()=>+$('#line').value/100
-let events=[],history=[],source='',session,ort,cancel=false
+let events=[],history=[],source='',session,ort,cancel=false,sampleMode=true,videoReady=false,busy=false,stopped=false
 
 $('#totals').insertAdjacentHTML('afterend',`<div class="panel stack"><h2>Qo‘lda sanash bilan tekshirish</h2><small>Aynan tahlil qilingan kadrlarni sanang. Bir xil chiziq va ikki yo‘nalishni ishlating.</small><div class="fields"><label>↑ Yuqoriga<input id="refUp" type="number" step="1" min="0" required></label><label>↓ Pastga<input id="refDown" type="number" step="1" min="0" required></label></div><output id="countError" role="status"></output><button type="button" class="compact" id="auditSave">Solishtirish · CSV</button></div>`)
 function audit(){
  const up=events.filter(e=>e.direction==='up').length,down=events.length-up,a=$('#refUp'),b=$('#refDown')
- const ok=history.length&&a.checkValidity()&&b.checkValidity()
+ const available=!busy&&history.length>0
+ a.disabled=b.disabled=!available
+ const ok=available&&a.checkValidity()&&b.checkValidity()
  $('#auditSave').disabled=!ok
  const du=Math.abs(up-a.valueAsNumber),dd=Math.abs(down-b.valueAsNumber)
- $('#countError').textContent=ok?`Mutlaq farq · ↑ ${du} · ↓ ${dd} · Ikki yo‘nalishda o‘rtacha ${(du+dd)/2}`:'Ikkala sanoqni ham kiriting.'
- $('#auditSave').onclick=()=>save('counts.csv',`direction,frames,line_pct,manual,model,absolute_error\nup,${history.length},${$('#line').value},${a.valueAsNumber},${up},${du}\ndown,${history.length},${$('#line').value},${b.valueAsNumber},${down},${dd}`)
+ $('#countError').textContent=ok?`Mutlaq farq · ↑ ${du} · ↓ ${dd} · Ikki yo‘nalishda o‘rtacha ${(du+dd)/2}`:available?'Ikkala sanoqni ham kiriting.':'Avval tahlilni yakunlang.'
+ $('#auditSave').onclick=()=>{if($('#auditSave').disabled)return;save('counts.csv',`direction,frames,line_pct,manual,model,absolute_error\nup,${history.length},${$('#line').value},${a.valueAsNumber},${up},${du}\ndown,${history.length},${$('#line').value},${b.valueAsNumber},${down},${dd}`)}
 }
 function resetAudit(){$('#refUp').value=$('#refDown').value='';audit()}
 $('#refUp').oninput=$('#refDown').oninput=audit
-for(const q of ['#line','#videoFile','#fps','#run','#reset'])$(q).addEventListener(q==='#line'?'input':q==='#videoFile'||q==='#fps'?'change':'click',resetAudit)
+function syncControls(){
+ for(const q of ['#line','#videoFile','#reset','#fps','#frame'])$(q).disabled=busy
+ $('#run').disabled=busy||!videoReady
+ $('#csv').disabled=busy||!history.length
+ audit()
+}
+function clearAnalysis(){events=[];history=[];stopped=false;resetAudit();results()}
+function blank(){ctx.fillStyle='#102d32';ctx.fillRect(0,0,cv.width,cv.height);$('#at').textContent=''}
 
 const lineY=()=>cv.height*line()
 function draw(boxes,i){
@@ -55,18 +64,32 @@ function counts(){
  html('#totals',stat('Kesib o‘tdi',events.length)+stat('↑ Yuqoriga',up)+stat('↓ Pastga',events.length-up))
 }
 function results(){
- audit()
- counts();html('#chart',history.length?plot([['Transport soni',history,'#00796a']]):'')
- html('#events',events.length?table(['Tasdiq kadri','Yo‘nalish','Tur','Iz'],events.map(e=>[e.frame+1,e.direction==='up'?'Yuqoriga':'Pastga',e.kind,e.track])):'Kesib o‘tish aniqlanmadi.')
+ syncControls()
+ $('#resultScope').textContent=busy?'Jarayon davom etmoqda. Eksport yopiq.':!history.length?'Natija yo‘q.':sampleMode?`Namuna · ${history.length} kadr · chiziq ${$('#line').value}%`:`${stopped?'To‘xtatildi':'Tayyor'} · ${history.length} kadr · ${$('#fps').value} kadr/s · chiziq ${$('#line').value}%`
+ if(history.length)counts();else html('#totals','<p>Natija yo‘q. Avval videoni tahlil qiling.</p>')
+ html('#chart',history.length?plot([['Transport soni',history,'#00796a']]):'')
+ html('#events',events.length?table(['Tasdiq kadri','Yo‘nalish','Tur','Iz'],events.map(e=>[e.frame+1,e.direction==='up'?'Yuqoriga':'Pastga',e.kind,e.track])):history.length?'Kesib o‘tish aniqlanmadi.':'')
 }
 function demo(){
  const a=+$('#frame').value
  ;({events,history}=replay(sample,line()))
  draw(sample.frames[a].map(([l,t,r,b,k,i])=>[l*864/sample.w,t*486/sample.h,r*864/sample.w,b*486/sample.h,k,i]),a);results()
 }
-$('#frame').oninput=demo
-$('#reset').onclick=()=>{if(source)URL.revokeObjectURL(source);source='';video.removeAttribute('src');$('#videoFile').value='';$('#line').value=56;$('#height').textContent='56%';$('#title').textContent='Namunadagi transport izlari';$('#run').disabled=true;$('#slider').hidden=$('#caption').hidden=false;cv.height=486;notice('');demo()}
-$('#line').oninput=()=>{$('#height').textContent=$('#line').value+'%';if(!source)demo();else{draw([],0);events=[];history=[];results();notice('Chiziq o‘zgardi. Videoni qayta tahlil qiling.')}}
+$('#frame').oninput=()=>{if(sampleMode&&!busy)demo()}
+function releaseVideo(){
+ if(source)URL.revokeObjectURL(source)
+ source='';videoReady=false;video.removeAttribute('src')
+}
+$('#reset').onclick=()=>{if(busy)return;releaseVideo();sampleMode=true;$('#videoFile').value='';$('#line').value=56;$('#height').textContent='56%';$('#title').textContent='Namunadagi transport izlari';$('#slider').hidden=$('#caption').hidden=false;cv.height=486;resetAudit();notice('');demo()}
+function changedSetting(message){
+ if(busy)return
+ if(sampleMode){resetAudit();demo();return}
+ clearAnalysis()
+ if(videoReady){draw([],0);notice(message+' Videoni qayta tahlil qiling.')}
+ else blank()
+}
+$('#line').oninput=()=>{$('#height').textContent=$('#line').value+'%';changedSetting('Chiziq o‘zgardi.')}
+$('#fps').onchange=()=>changedSetting('Hisoblash tezligi o‘zgardi.')
 function ready(event){
  return new Promise((resolve,reject)=>{
   const finish=error=>{clearTimeout(timer);video.removeEventListener(event,ok);video.removeEventListener('error',bad);error?reject(Error('Video ochilmadi. MP4 H.264 formatini sinang.')):resolve()}
@@ -75,14 +98,19 @@ function ready(event){
  })
 }
 $('#videoFile').onchange=action(async e=>{
- const f=e.target.files[0];if(!f)return
- $('#run').disabled=true
- if(f.size>100e6)throw Error('100 MB gacha video tanlang.')
- if(source)URL.revokeObjectURL(source);source=URL.createObjectURL(f)
- const task=ready('loadeddata');video.src=source;await task
- if(!Number.isFinite(video.duration)||video.videoHeight>video.videoWidth*3)throw Error('Video formati qo‘llanmaydi')
- cv.height=Math.round(864*video.videoHeight/video.videoWidth)
- $('#slider').hidden=$('#caption').hidden=true;$('#title').textContent=f.name.slice(0,48);$('#run').disabled=false;history=[];events=[];draw([],0);results()
+ const f=e.target.files[0];if(!f||busy)return
+ busy=true;sampleMode=false;releaseVideo()
+ $('#slider').hidden=$('#caption').hidden=true;$('#title').textContent=f.name.slice(0,48)
+ blank();clearAnalysis()
+ try{
+  if(f.size>100e6)throw Error('100 MB gacha video tanlang.')
+  source=URL.createObjectURL(f)
+  const task=ready('loadeddata');video.src=source;await task
+  if(!Number.isFinite(video.duration)||video.duration<=0||!video.videoHeight||!video.videoWidth||video.videoHeight>video.videoWidth*3)throw Error('Video formati qo‘llanmaydi')
+  cv.height=Math.max(1,Math.round(864*video.videoHeight/video.videoWidth))
+  videoReady=true;draw([],0)
+ }catch(error){releaseVideo();blank();throw error}
+ finally{busy=false;results()}
 })
 const sq=document.createElement('canvas');sq.width=sq.height=640;const g=sq.getContext('2d',{willReadFrequently:true})
 async function detect(){
@@ -99,14 +127,13 @@ async function detect(){
 }
 $('#stop').onclick=()=>{cancel=true}
 $('#run').onclick=action(async()=>{
- cancel=false;$('#stop').hidden=false
- const controls=['#line','#videoFile','#reset','#fps','#csv'].map($)
- controls.forEach(el=>el.disabled=true)
+ if(!videoReady||busy)return
+ busy=true;cancel=false;$('#stop').hidden=false
+ clearAnalysis()
  try{
+  draw([],0)
   if(!session){notice('YOLOv10n yuklanmoqda…');ort=await import('./ort.wasm.min.mjs');ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('./',location.href).href;session=await ort.InferenceSession.create('./yolo.onnx',{executionProviders:['wasm']})}
   const fps=+$('#fps').value,N=Math.min(240,Math.ceil(video.duration*fps)),tracks=new Map()
-  resetAudit()
-  events=[];history=[];results()
   for(let f=0;f<N&&!cancel;f++){
    if(video.currentTime!==f/fps){const wait=ready('seeked');video.currentTime=f/fps;await wait}
    const boxes=await detect(),seen=new Set()
@@ -126,8 +153,10 @@ $('#run').onclick=action(async()=>{
    }
    history.push(boxes.length);draw(boxes,f);counts();notice('Tahlil · '+(f+1)+' / '+N+' kadr')
   }
-  results();notice((cancel?'To‘xtatildi · ':'Tayyor · ')+history.length+' kadr tekshirildi.')
- }finally{controls.forEach(el=>el.disabled=false);$('#stop').hidden=true}
+  stopped=cancel
+  notice((cancel?'To‘xtatildi · ':'Tayyor · ')+history.length+' kadr tekshirildi.')
+ }catch(error){clearAnalysis();blank();throw error}
+ finally{busy=false;$('#stop').hidden=true;results()}
 })
-$('#csv').onclick=()=>save('traffic.csv',['frame,track,kind,direction',...events.map(e=>[e.frame+1,e.track,e.kind,e.direction].join(','))].join('\n'))
+$('#csv').onclick=()=>{if($('#csv').disabled)return;save('traffic.csv',['frame,track,kind,direction',...events.map(e=>[e.frame+1,e.track,e.kind,e.direction].join(','))].join('\n'))}
 demo()
