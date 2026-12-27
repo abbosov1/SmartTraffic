@@ -43,7 +43,7 @@ class Tracker:
         keys = list(self.tracks)
         cost = np.ones((len(keys), len(boxes))) * 10
         for i, k in enumerate(keys):
-            a, v, t, _, _, _, _ = self.tracks[k]
+            a, v, t, _, _, _, _, _ = self.tracks[k]
             pred = a + np.tile(v, 2) * (f - t)
             for j, (b, label) in enumerate(boxes):
                 if self.tracks[k][-1] != label or f - t > 4:
@@ -72,10 +72,11 @@ class Tracker:
             side = 1 if y > self.line + 3 else (-1 if y < self.line - 3 else 0)
             if j in matched:
                 k = matched[j]
-                a, v, t, last, hits, done, old = self.tracks[k]
+                a, v, t, last, hits, done, opposite, old = self.tracks[k]
                 v = 0.5 * v + 0.5 * (center(b) - center(a)) / (f - t)
                 hits += 1
-                if hits >= 3 and last * side == -1 and not done:
+                opposite = opposite + 1 if last * side == -1 else 0
+                if hits >= 3 and opposite >= 2 and not done:
                     self.events.append(
                         dict(
                             frame=f,
@@ -85,7 +86,7 @@ class Tracker:
                         )
                     )
                     done = True
-                # Preserve the initial side if crossing precedes confirmation.
+                # Retain the origin and require consecutive observations on the other side.
                 side = last or side
             else:
                 self.next += 1
@@ -93,7 +94,8 @@ class Tracker:
                 v = np.zeros(2)
                 hits = 1
                 done = False
-            self.tracks[k] = b, v, f, side, hits, done, kind
+                opposite = 0
+            self.tracks[k] = b, v, f, side, hits, done, opposite, kind
             active.append((b, kind, k))
         self.tracks = {k: t for k, t in self.tracks.items() if f - t[2] <= 4}
         return active

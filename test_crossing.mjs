@@ -23,3 +23,11 @@ test('Frozen 210-frame trace',()=>{
   assert.equal(events.length,7)
   assert.equal(events.filter(x=>x.direction==='up').length,2)
 })
+
+test('A one-detection spike or separated opposite points cannot count',()=>{
+  assert.deepEqual(events([-8,-9,6,-8]),[])
+  assert.deepEqual(events([-8,-9,6,0,8]),[])
+  assert.deepEqual(events([-8,-9,6,9]),['down'])
+  assert.deepEqual(events([8,9,-6,-9]),['up'])
+  assert.deepEqual(events([-8,-9,6,9,-8,-9,8,9]),['down'])
+})
