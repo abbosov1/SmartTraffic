@@ -58,3 +58,9 @@ Bir martalik tebranish: −8, −9, +6, −8 ketma-ketligi oldin bitta noto‘g�
 Ikkinchi tasdiq ketma-ket **tahlil qilingan** kadrda bo‘lishi kerak. Detektor bir kadrda obyektni topmasa, faqat kutilayotgan tasdiq bekor qilinadi; qisqa uzilishda saqlangan izning boshlang‘ich tomoni va avval sanalgan holati o‘chmaydi. Masalan, −8, −9, +6, [kadrda topilmadi], +9 ketma-ketligi eski kodda 1, yangi kodda 0 ta hodisa beradi; keyingi +12 kuzatuvida 1 marta sanaladi. Bu sintetik dasturiy sinov, qo‘lda belgilangan real transport aniqligi emas.
 
 Saqlangan 210 kadrli izning 56% chizig‘ida 7 ta hodisa (2 yuqoriga, 5 pastga) va barcha tasdiq kadrlari o‘zgarmadi. Brauzer va Python uchun bir xil qoida; brauzerning greedy va lokal Hungarian iz bog‘lash algoritmlari farqli. Past tahlil chastotasi yoki uzoq berkilish haqiqiy o‘tishni o‘tkazib yuborishi mumkin. Model og‘irliklari va namuna o‘zgarmadi.
+
+## Natija va tanlangan video mosligi (2026-12-28)
+
+Yangi fayl tanlansa (hatto u ochilmasa), yuklashdan oldingi hisob va CSV eksportlari bekor qilinadi. Chiziq yoki tahlil tezligi o‘zgarsa, video qaytadan tahlil qilinishi kerak. Tahlil davomida taqqoslash va eksport tugmalari yopiq. Xatoda qisman yoki eski natija eksport qilinmaydi; foydalanuvchi ataylab to‘xtatsa, faqat amalda tahlil qilingan kadrlar saqlanadi va natija «To‘xtatildi» deb belgilanadi. Fayl tanlash oynasini bekor qilish natijani o‘zgartirmaydi.
+
+`node --test test_crossing.mjs test_browser_state.mjs` — 8 ta yangi brauzer-handler sinovida eski kod 1/8, tuzatilgan kod 8/8 o‘tdi. Saqlangan 210 kadrli iz 56% chiziqda avvalgidek 7 hodisa (2 yuqoriga, 5 pastga) beradi. Media, DOM va model chaqiruvlari sinovda stub qilingan; real detektor aniqligi yoki yangi model og‘irliklari haqida xulosa qilinmaydi. CSV formatlari o‘zgarmadi.
