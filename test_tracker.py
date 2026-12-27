@@ -19,3 +19,14 @@ class CrossingTest(unittest.TestCase):
 
     def test_different_vehicle(self):
         self.assertFalse(self.track([(-6, "car"), (-4, "car"), (8, "bus")]))
+
+    def test_confirm_opposite_side_twice(self):
+        for path, expected in (
+            ([-8, -9, 6, -8], []),
+            ([-8, -9, 6, 0, 8], []),
+            ([-8, -9, 6, 9], ["down"]),
+            ([8, 9, -6, -9], ["up"]),
+            ([-8, -9, 6, 9, -8, -9, 8, 9], ["down"]),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.track([(d, "car") for d in path]), expected)
