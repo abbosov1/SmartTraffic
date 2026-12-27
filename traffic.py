@@ -75,7 +75,8 @@ class Tracker:
                 a, v, t, last, hits, done, opposite, old = self.tracks[k]
                 v = 0.5 * v + 0.5 * (center(b) - center(a)) / (f - t)
                 hits += 1
-                opposite = opposite + 1 if last * side == -1 else 0
+                # A missing sampled frame breaks pending confirmation, not track identity.
+                opposite = (opposite if f - t == 1 else 0) + 1 if last * side == -1 else 0
                 if hits >= 3 and opposite >= 2 and not done:
                     self.events.append(
                         dict(

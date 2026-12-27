@@ -51,3 +51,10 @@ node --test test_crossing.mjs && python -m unittest test_tracker
 ```
 
 Bir martalik tebranish: −8, −9, +6, −8 ketma-ketligi oldin bitta noto‘g‘ri o‘tish, endi 0 beradi. Haqiqiy davom etgan −8, −9, +6, +9 ketma-ketligi 1 ta pastga o‘tish beradi; teskari yo‘nalish ham tekshiriladi. 210 ta saqlangan kadr, 56% chiziqda 7 ta hodisa (2 yuqoriga) o‘zgarmadi. Bu izlarni qayta hisoblash; mustaqil qo‘lda sanalgan video yoki detektor aniqligi emas. Ikki tasdiq tez yoki berkilgan transportni o‘tkazib yuborishi mumkin; yangi kun/tun namunalarida qo‘lda tekshirish kerak. Model og‘irliklari o‘zgarmadi.
+
+
+## Kuzatuv uzilib qolsa (2026-12-27)
+
+Ikkinchi tasdiq ketma-ket **tahlil qilingan** kadrda bo‘lishi kerak. Detektor bir kadrda obyektni topmasa, faqat kutilayotgan tasdiq bekor qilinadi; qisqa uzilishda saqlangan izning boshlang‘ich tomoni va avval sanalgan holati o‘chmaydi. Masalan, −8, −9, +6, [kadrda topilmadi], +9 ketma-ketligi eski kodda 1, yangi kodda 0 ta hodisa beradi; keyingi +12 kuzatuvida 1 marta sanaladi. Bu sintetik dasturiy sinov, qo‘lda belgilangan real transport aniqligi emas.
+
+Saqlangan 210 kadrli izning 56% chizig‘ida 7 ta hodisa (2 yuqoriga, 5 pastga) va barcha tasdiq kadrlari o‘zgarmadi. Brauzer va Python uchun bir xil qoida; brauzerning greedy va lokal Hungarian iz bog‘lash algoritmlari farqli. Past tahlil chastotasi yoki uzoq berkilish haqiqiy o‘tishni o‘tkazib yuborishi mumkin. Model og‘irliklari va namuna o‘zgarmadi.

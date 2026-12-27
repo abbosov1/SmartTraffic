@@ -120,7 +120,7 @@ $('#run').onclick=action(async()=>{
     }
     id??=tracks.size+1;seen.add(id)
     const v=tracks.get(id)
-    const state=crossing(v,distance)
+    const state=crossing(v,distance,f)
     if(state.direction)events.push({frame:f,kind,track:id,direction:state.direction})
     tracks.set(id,{x,y,kind,f,...state,dx:v?(x-v.x)/(f-v.f):0,dy:v?(y-v.y)/(f-v.f):0});box.push(id)
    }
