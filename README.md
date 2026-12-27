@@ -42,10 +42,12 @@ python experiment.py
 
 ## Chiziqdan o‘tishni tasdiqlash
 
-Birinchi ikki kuzatuv orasida o‘tgan transport uchinchi kuzatuvda yangi tomonda qolsa, bir marta sanaladi. Chiziq atrofidagi 3 piksellik tebranish hisobga olinmaydi. Masalan, −6, +6, +8 siljishlari bitta o‘tish beradi. 56% chiziqda saqlangan 210 kadrdan yana 7 ta o‘tish chiqdi, 2 tasi yuqoriga.
+Transport yangi tomonda ketma-ket ikki kuzatuv davomida qolsa va kamida uchta kuzatuv mavjud bo‘lsa, bir marta sanaladi. Orada neytral zonaga yoki boshlang‘ich tomonga qaytish tasdiqni bekor qiladi. Chiziq atrofidagi 3 piksellik tebranish hisobga olinmaydi. Masalan, −6, +6, +8 siljishlari bitta o‘tish beradi. 56% chiziqda saqlangan 210 kadrdan yana 7 ta o‘tish chiqdi, 2 tasi yuqoriga.
 
 Jadvalda tasdiqlangan kadr ko‘rsatiladi. Namuna qo‘lda belgilanmagan. Tur noto‘g‘ri aniqlansa yoki obyekt berkilsa, iz uzilishi mumkin.
 
 ```bash
 node --test test_crossing.mjs && python -m unittest test_tracker
 ```
+
+Bir martalik tebranish: −8, −9, +6, −8 ketma-ketligi oldin bitta noto‘g‘ri o‘tish, endi 0 beradi. Haqiqiy davom etgan −8, −9, +6, +9 ketma-ketligi 1 ta pastga o‘tish beradi; teskari yo‘nalish ham tekshiriladi. 210 ta saqlangan kadr, 56% chiziqda 7 ta hodisa (2 yuqoriga) o‘zgarmadi. Bu izlarni qayta hisoblash; mustaqil qo‘lda sanalgan video yoki detektor aniqligi emas. Ikki tasdiq tez yoki berkilgan transportni o‘tkazib yuborishi mumkin; yangi kun/tun namunalarida qo‘lda tekshirish kerak. Model og‘irliklari o‘zgarmadi.
