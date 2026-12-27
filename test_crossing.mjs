@@ -22,6 +22,7 @@ test('Frozen 210-frame trace',()=>{
   assert.equal(new Set(events.map(x=>x.track)).size,events.length)
   assert.equal(events.length,7)
   assert.equal(events.filter(x=>x.direction==='up').length,2)
+  assert.deepEqual(events.map(({frame,direction})=>[frame,direction]),[[5,'down'],[10,'up'],[11,'down'],[11,'down'],[41,'up'],[104,'down'],[173,'down']])
 })
 
 test('A one-detection spike or separated opposite points cannot count',()=>{
@@ -30,4 +31,32 @@ test('A one-detection spike or separated opposite points cannot count',()=>{
   assert.deepEqual(events([-8,-9,6,9]),['down'])
   assert.deepEqual(events([8,9,-6,-9]),['up'])
   assert.deepEqual(events([-8,-9,6,9,-8,-9,8,9]),['down'])
+})
+
+test('A missed sampled frame restarts confirmation while preserving origin and emitted lock',()=>{
+  const detect=(points)=>{
+    let state
+    const result=[]
+    for(const [frame,d] of points.entries()){
+      if(d===null) continue
+      state=crossing(state,d,frame)
+      if(state.direction) result.push([frame,state.direction])
+    }
+    return result
+  }
+  assert.deepEqual(detect([-8,-9,6,null,9]),[])
+  assert.deepEqual(detect([-8,-9,6,null,9,12]),[[5,'down']])
+  assert.deepEqual(detect([8,9,-6,null,-9,-12]),[[5,'up']])
+  assert.deepEqual(detect([-8,-9,6,null,9,null,12]),[])
+  assert.deepEqual(detect([-8,-9,6,9,null,-8,-9,8,9]),[[3,'down']])
+  let state=crossing(undefined,-8,0)
+  state=crossing(state,6,1)
+  state=crossing(state,9,3)
+  assert.equal(state.opposite,1)
+  assert.equal(state.origin,-1)
+  assert.equal(state.done,false)
+  state=crossing(state,10,4)
+  assert.equal(state.done,true)
+  state=crossing(state,-8,6)
+  assert.equal(state.done,true)
 })
