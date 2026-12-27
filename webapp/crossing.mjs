@@ -1,11 +1,12 @@
-// A track must survive three detections. Remember its first side until then.
+// A track must survive three detections. Require two consecutive opposite-side observations before counting.
 // Return the frame of confirmation, ignoring jitter inside the neutral band.
 export function crossing(previous, distance) {
   const side = Math.abs(distance) <= 3 ? 0 : Math.sign(distance)
   const hits = (previous?.hits ?? 0) + 1
   const origin = previous?.origin || side
-  const crossed = !previous?.done && hits >= 3 && origin * side === -1
-  return {hits, origin, done: crossed || Boolean(previous?.done),
+  const opposite = origin * side === -1 ? (previous?.opposite ?? 0) + 1 : 0
+  const crossed = !previous?.done && hits >= 3 && opposite >= 2
+  return {hits, origin, opposite, done: crossed || Boolean(previous?.done),
     direction: crossed ? (side > 0 ? 'down' : 'up') : null}
 }
 
