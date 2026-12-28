@@ -58,6 +58,13 @@ async function page(){
    if(state.defer){const gate=state.defer;state.defer=null;await gate}
    if(state.fail)throw Error('inference failed')
    const f=Math.round(time*Number(get('#fps').value))
+   if(state.frames){
+    const s=640/864
+    return {out:{data:state.frames[f].flatMap(([x,d,kind='car'])=>{
+     const y=.56*486+d
+     return [(x-10)*s,(y-12)*s+140,(x+10)*s,(y+12)*s+140,.9,kind==='bus'?5:2]
+    })}}
+   }
    const y=.56*486+[-8,6,9,12][Math.min(f,3)]
    const s=640/864,c=y*s+140
    return {out:{data:[100,c-30,145,c+30,.9,2]}}
@@ -184,4 +191,31 @@ test('inference failure after a prior success cannot leave stale export or compa
  assert.match(p.get('#notice').textContent,/inference failed/)
  p.state.fail=false;await p.button('#run')
  assert.match(await p.resultCSV(),/\n3,1,car,down$/)
+})
+
+const pathA=[-35,-25,-15,8,18,30].map(y=>[100,y])
+const pathB=[30,25,20,-7,-12,-18].map(y=>[120,y])
+async function traceEvents(frames){
+ const p=await page();p.state.frames=frames;p.video.duration=frames.length/5
+ await p.file();await p.button('#run')
+ return (await p.resultCSV()).split('\n').slice(1)
+}
+test('live browser association is invariant to opposite vehicle detection order',async()=>{
+ const forward=pathA.map((a,i)=>[a,pathB[i]])
+ const reverse=forward.map(boxes=>[...boxes].reverse())
+ const expected=['5,1,car,down','5,2,car,up']
+ assert.deepEqual(await traceEvents(forward),expected)
+ assert.deepEqual(await traceEvents(reverse),expected)
+ const alternating=forward.map((boxes,i)=>i%2?[...boxes].reverse():boxes)
+ assert.deepEqual(await traceEvents(alternating),expected)
+ assert.deepEqual(await traceEvents(pathA.map(a=>[a])),[expected[0]])
+ assert.deepEqual(await traceEvents(pathB.map(b=>[b])),['5,1,car,up'])
+})
+test('live browser matching retains class and short gaps, but expires beyond three sampled frames',async()=>{
+ const mixed=pathA.map((a,i)=>[a,[...pathB[i],'bus']])
+ assert.deepEqual(await traceEvents(mixed),['5,1,car,down','5,2,bus,up'])
+ const gap=[[-8],[-9],[6],[],[9],[12]].map((ys)=>ys.map(y=>[100,y]))
+ assert.deepEqual(await traceEvents(gap),['6,1,car,down'])
+ const expired=[[-8],[-9],[],[],[],[9],[12],[15]].map(ys=>ys.map(y=>[100,y]))
+ assert.deepEqual(await traceEvents(expired),[])
 })

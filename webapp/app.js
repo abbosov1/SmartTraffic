@@ -1,5 +1,5 @@
 import {$,html,notice,stat,plot,action,save,table,load} from './tools.js'
-import {crossing,replay} from './crossing.mjs'
+import {crossing,replay,associate} from './crossing.mjs'
 const sample=await load('trace.json'),categories={2:'car',3:'motorcycle',5:'bus',7:'truck'}
 html('#work',`<div class="panel stack">
 <div class="between"><h2 id="title">Namunadagi transport izlari</h2><button class="light sm" id="reset">Namunani ko‘rish</button></div>
@@ -136,16 +136,10 @@ $('#run').onclick=action(async()=>{
   const fps=+$('#fps').value,N=Math.min(240,Math.ceil(video.duration*fps)),tracks=new Map()
   for(let f=0;f<N&&!cancel;f++){
    if(video.currentTime!==f/fps){const wait=ready('seeked');video.currentTime=f/fps;await wait}
-   const boxes=await detect(),seen=new Set()
-   for(const box of boxes){
+   const boxes=await detect(),{ordered,matched}=associate(boxes,tracks,f)
+   for(const box of ordered){
     const [l,t,r,b,kind]=box,x=(l+r)/2,y=(t+b)/2,distance=y-lineY()
-    let best=Math.max(24,Math.hypot(r-l,b-t)*.95),id
-    for(const [k,v] of tracks){
-     if(v.kind!==kind||f-v.f>3||seen.has(k))continue
-     let d=Math.hypot(v.x+v.dx*(f-v.f)-x,v.y+v.dy*(f-v.f)-y)
-     if(d<best){best=d;id=k}
-    }
-    id??=tracks.size+1;seen.add(id)
+    const id=matched.get(box)??tracks.size+1
     const v=tracks.get(id)
     const state=crossing(v,distance,f)
     if(state.direction)events.push({frame:f,kind,track:id,direction:state.direction})
