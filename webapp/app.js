@@ -1,6 +1,5 @@
 import {$,html,notice,stat,plot,action,save,table,load} from './tools.js'
-import {crossing,replay} from './crossing.mjs'
-import {associate} from './association.mjs'
+import {crossing,replay,associate} from './crossing.mjs'
 const sample=await load('trace.json'),categories={2:'car',3:'motorcycle',5:'bus',7:'truck'}
 html('#work',`<div class="panel stack">
 <div class="between"><h2 id="title">Namunadagi transport izlari</h2><button class="light sm" id="reset">Namunani ko‘rish</button></div>

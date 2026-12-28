@@ -7,7 +7,6 @@ const trace=JSON.parse(read('./webapp/trace.json'))
 const app=read('./webapp/app.js')
 const tools=read('./webapp/tools.js')
 const crossing=read('./webapp/crossing.mjs')
-const association=read('./webapp/association.mjs')
 const dataURL=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64')
 const model=`export const env={wasm:{}}; export class Tensor{}; export const InferenceSession={create:()=>globalThis.testModel.create()}`
 let nonce=0
@@ -73,7 +72,6 @@ async function page(){
  }}
  const transformed=app.replace("'./tools.js'",JSON.stringify(dataURL(tools)))
  .replace("'./crossing.mjs'",JSON.stringify(dataURL(crossing)))
- .replace("'./association.mjs'",JSON.stringify(dataURL(association)))
  .replace("'./ort.wasm.min.mjs'",JSON.stringify(dataURL(model.replace('export const env','// '+nonce+'\nexport const env'))))
  await import(dataURL(transformed+'\n// isolated page '+nonce++))
  async function file(name='clip.mp4',size=10,finish='loadeddata'){

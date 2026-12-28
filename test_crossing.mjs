@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {crossing,replay} from './webapp/crossing.mjs'
+import {crossing,replay,associate} from './webapp/crossing.mjs'
 const events=distances=>{
   let state
   return distances.map(d=>(state=crossing(state,d)).direction).filter(Boolean)
@@ -61,7 +61,6 @@ test('A missed sampled frame restarts confirmation while preserving origin and e
   assert.equal(state.done,true)
 })
 
-import {associate} from './webapp/association.mjs'
 const detection=(x,kind='car')=>[x-10,88,x+10,112,kind]
 const motion=(x,f=0,kind='car')=>({x,y:100,dx:0,dy:0,f,kind})
 test('association resolves distance ties deterministically, regardless of box or track order',()=>{
