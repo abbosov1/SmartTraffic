@@ -64,3 +64,9 @@ Saqlangan 210 kadrli izning 56% chizig‘ida 7 ta hodisa (2 yuqoriga, 5 pastga) 
 Yangi fayl tanlansa (hatto u ochilmasa), yuklashdan oldingi hisob va CSV eksportlari bekor qilinadi. Chiziq yoki tahlil tezligi o‘zgarsa, video qaytadan tahlil qilinishi kerak. Tahlil davomida taqqoslash va eksport tugmalari yopiq. Xatoda qisman yoki eski natija eksport qilinmaydi; foydalanuvchi ataylab to‘xtatsa, faqat amalda tahlil qilingan kadrlar saqlanadi va natija «To‘xtatildi» deb belgilanadi. Fayl tanlash oynasini bekor qilish natijani o‘zgartirmaydi.
 
 `node --test test_crossing.mjs test_browser_state.mjs` — 8 ta yangi brauzer-handler sinovida eski kod 1/8, tuzatilgan kod 8/8 o‘tdi. Saqlangan 210 kadrli iz 56% chiziqda avvalgidek 7 hodisa (2 yuqoriga, 5 pastga) beradi. Media, DOM va model chaqiruvlari sinovda stub qilingan; real detektor aniqligi yoki yangi model og‘irliklari haqida xulosa qilinmaydi. CSV formatlari o‘zgarmadi.
+
+## Brauzerda transport izlarini bog‘lash
+
+Bir kadrdagi bir xil turdagi transport aniqlamalari tartibiga bog‘lanib qolmaslik uchun barcha mos harakat masofalari saralanadi va har bir iz hamda aniqlama ko‘pi bilan bir marta bog‘lanadi. Brauzerda greedy nearest-pair, lokal Python’da Hungarian algoritmi ishlatiladi. Masofa chegarasi, 3 kadrli uzilish va chiziqdan o‘tishni tasdiqlash qoidalari o‘zgarmadi.
+
+Sintetik 6 kadrli, ikki transport qarama-qarshi yo‘nalishda o‘tadigan sinovda avval bir tartibda 2 ta, teskari tartibda 0 ta hodisa sanaldi; endi ikkala tartibda 2 ta (1 yuqoriga, 1 pastga). Har bir transport alohida ham tekshirilgan. Saqlangan 210 kadrli iz 56% chiziqda 7 ta hodisani saqlaydi. Bu dasturiy sinov; haqiqiy video yoki model aniqligining yangi bahosi emas. Model og‘irliklari o‘zgarmadi.

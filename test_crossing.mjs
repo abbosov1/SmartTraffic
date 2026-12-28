@@ -60,3 +60,29 @@ test('A missed sampled frame restarts confirmation while preserving origin and e
   state=crossing(state,-8,6)
   assert.equal(state.done,true)
 })
+
+import {associate} from './webapp/association.mjs'
+const detection=(x,kind='car')=>[x-10,88,x+10,112,kind]
+const motion=(x,f=0,kind='car')=>({x,y:100,dx:0,dy:0,f,kind})
+test('association resolves distance ties deterministically, regardless of box or track order',()=>{
+ const left=detection(80),right=detection(120)
+ const tracks=new Map([[2,motion(100)],[1,motion(100)]])
+ for(const boxes of [[left,right],[right,left]]){
+  const {ordered,matched}=associate(boxes,tracks,1)
+  assert.deepEqual(ordered,[left,right])
+  assert.equal(matched.get(left),1)
+  assert.equal(matched.get(right),2)
+ }
+})
+test('association preserves label, strict predicted-distance gate and three-frame expiry',()=>{
+ const a=detection(100),b=detection(100,'bus')
+ const tracks=new Map([[1,motion(100,0,'car')],[2,motion(100,1,'bus')]])
+ assert.equal(associate([a,b],tracks,3).matched.get(a),1)
+ assert.equal(associate([a,b],tracks,3).matched.get(b),2)
+ assert.equal(associate([a,b],tracks,4).matched.has(a),false)
+ assert.equal(associate([a,b],tracks,4).matched.get(b),2)
+ const far=detection(140)
+ assert.equal(associate([far],tracks,1).matched.has(far),false)
+ const moving=new Map([[1,{...motion(100),dx:20}]])
+ assert.equal(associate([far],moving,2).matched.get(far),1)
+})
