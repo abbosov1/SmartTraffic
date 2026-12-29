@@ -85,3 +85,56 @@ test('association preserves label, strict predicted-distance gate and three-fram
  const moving=new Map([[1,{...motion(100),dx:20}]])
  assert.equal(associate([far],moving,2).matched.get(far),1)
 })
+
+function tracked(points, matcher=associate, reverse=false){
+ const tracks=new Map(),events=[]
+ for(let f=0;f<points.length;f++){
+  const boxes=points[f].map(([x,y,kind='car'])=>[x-5,y-5,x+5,y+5,kind])
+  if(reverse)boxes.reverse()
+  const {ordered,matched}=matcher(boxes,tracks,f)
+  for(const box of ordered){
+   const [l,t,r,b,kind]=box,x=(l+r)/2,y=(t+b)/2
+   const id=matched.get(box)??tracks.size+1,v=tracks.get(id)
+   const state=crossing(v,y,f)
+   if(state.direction)events.push([f,id,state.direction])
+   tracks.set(id,{x,y,kind,f,...state,dx:v?(x-v.x)/(f-v.f):0,dy:v?(y-v.y)/(f-v.f):0})
+  }
+ }
+ return events
+}
+test('crowded four-frame fixture preserves both feasible tracks and crossings',()=>{
+ const frames=[[[0,-8],[20,-8]],[[0,-8],[20,-8]],[[-14,8],[8,8]],[[-28,24],[-4,24]]]
+ for(const rev of [false,true])assert.deepEqual(tracked(frames,associate,rev),[[3,1,'down'],[3,2,'down']])
+})
+test('single, parallel, opposite and genuinely unmatched controls',()=>{
+ for(const rev of [false,true]){
+  assert.deepEqual(tracked([[[0,-8]],[[0,-8]],[[0,8]],[[0,24]]],associate,rev),[[3,1,'down']])
+  assert.deepEqual(tracked([[[0,-8],[12,-8]],[[0,-8],[12,-8]],[[0,8],[12,8]],[[0,24],[12,24]]],associate,rev),[[3,1,'down'],[3,2,'down']])
+  assert.deepEqual(tracked([[[0,-8],[60,8]],[[0,-8],[60,8]],[[0,8],[60,-8]],[[0,24],[60,-24]]],associate,rev),[[3,1,'down'],[3,2,'up']])
+  assert.deepEqual(tracked([[[0,-8]],[[0,-8]],[[60,8]],[[60,24]]],associate,rev),[])
+  assert.deepEqual(tracked([[[0,-8]],[[0,-8]],[[0,8]],[],[[0,24]]],associate,rev),[])
+ }
+})
+test('gated matching agrees with exhaustive cardinality and minimum distance on small seeded graphs',()=>{
+ let seed=1983
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)%81)-40
+ for(let iteration=0;iteration<200;iteration++){
+  const tracks=new Map(Array.from({length:1+iteration%5},(_,i)=>[i+1,{x:rand(),y:rand(),dx:0,dy:0,f:0,kind:'car'}]))
+  const boxes=Array.from({length:1+Math.floor(iteration/5)%5},()=>{const x=rand(),y=rand();return [x-5,y-5,x+5,y+5,'car']})
+  const distance=(box,t)=>Math.hypot((box[0]+box[2])/2-t.x,(box[1]+box[3])/2-t.y)
+  let bestN=-1,bestD=Infinity
+  function visit(i,used,n,d){
+   if(i===boxes.length){if(n>bestN||n===bestN&&d<bestD){bestN=n;bestD=d}return}
+   visit(i+1,used,n,d)
+   for(const [id,t] of tracks){const dd=distance(boxes[i],t);if(dd>=24||used.has(id))continue;used.add(id);visit(i+1,used,n+1,d+dd);used.delete(id)}
+  }
+  visit(0,new Set(),0,0)
+  for(const order of [boxes,[...boxes].reverse()]){
+   const {matched}=associate(order,tracks,1)
+   assert.equal(matched.size,bestN)
+   assert.ok(Math.abs([...matched].reduce((s,[box,id])=>s+distance(box,tracks.get(id)),0)-bestD)<1e-7)
+   assert.equal(new Set(matched.values()).size,matched.size)
+   assert.deepEqual([...matched].map(([box,id])=>[box,id]).sort((a,b)=>a[1]-b[1]),[...associate(boxes,new Map([...tracks].reverse()),1).matched].map(([box,id])=>[box,id]).sort((a,b)=>a[1]-b[1]))
+  }
+ }
+})
