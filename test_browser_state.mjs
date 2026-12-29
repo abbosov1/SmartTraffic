@@ -166,6 +166,8 @@ test('while an analysis runs, audit and exports stay unavailable; stop retains m
  assert.equal(p.get('#csv').disabled,false)
  assert.equal(await p.resultCSV(),'frame,track,kind,direction')
  assert.match(p.get('#resultScope').textContent,/To‘xtatildi · 1 kadr/)
+ assert.match(p.get('#resultScope').textContent,/0–0\.2 s \/ video 0\.6 s · oxirgi tanlangan kadr 0 s/)
+ assert.match(p.get('#auditScope').textContent,/Faqat 0–0\.2 s/)
  await p.cancelPicker()
  assert.match(p.get('#resultScope').textContent,/To‘xtatildi · 1 kadr/)
  p.manual();assert.equal(p.get('#auditSave').disabled,false)
@@ -218,4 +220,38 @@ test('live browser matching retains class and short gaps, but expires beyond thr
  assert.deepEqual(await traceEvents(gap),['6,1,car,down'])
  const expired=[[-8],[-9],[],[],[],[9],[12],[15]].map(ys=>ys.map(y=>[100,y]))
  assert.deepEqual(await traceEvents(expired),[])
+})
+
+test('same 60-second upload: frame cap changes scope and synthetic 30s crossing availability',async()=>{
+ for(const [fps,frames,end,last,count] of [[2,120,60,59.5,1],[5,240,48,47.8,1],[10,240,24,23.9,0]]){
+  const p=await page()
+  p.video.duration=60
+  p.setting('#fps',fps,'change')
+  p.state.frames=Array.from({length:frames},(_,f)=>[[100,f/fps<30?-10:10]])
+  await p.file();await p.button('#run')
+  assert.equal(p.state.runs,frames)
+  const s=p.get('#resultScope').textContent
+  assert.ok(s.startsWith(fps===2?'Tayyor · to‘liq':'240 kadr limiti · qisman'),s)
+  assert.ok(s.includes(`0–${end} s / video 60 s · oxirgi tanlangan kadr ${last} s`),s)
+  assert.ok(p.get('#auditScope').textContent.includes(`Faqat 0–${end} s`))
+  assert.equal((await p.resultCSV()).split('\n').length-1,count)
+  p.manual();await p.button('#auditSave')
+  assert.equal((await p.downloads.at(-1).blob.text()).split('\n')[0],'direction,frames,line_pct,manual,model,absolute_error')
+  p.setting('#fps',fps===5?10:5,'change')
+  assert.equal(p.get('#resultScope').textContent,'Natija yo‘q.')
+  assert.equal(p.get('#csv').disabled,true)
+  await p.button('#reset')
+  assert.match(p.get('#resultScope').textContent,/Namuna · 210 kadr/)
+  assert.doesNotMatch(p.get('#resultScope').textContent,/video 60 s/)
+  assert.match(p.get('#auditScope').textContent,/namunaning 210 kadrini/)
+ }
+})
+test('exact 240-frame boundary is complete, fractional duration ends at source duration',async()=>{
+ const p=await page();p.video.duration=24;p.setting('#fps',10,'change')
+ await p.file();await p.button('#run')
+ assert.match(p.get('#resultScope').textContent,/Tayyor · to‘liq · 240 kadr/)
+ assert.ok(p.get('#resultScope').textContent.includes('0–24 s / video 24 s · oxirgi tanlangan kadr 23.9 s'))
+ p.video.duration=.65;p.setting('#fps',5,'change');await p.file();await p.button('#run')
+ assert.match(p.get('#resultScope').textContent,/Tayyor · to‘liq · 4 kadr/)
+ assert.ok(p.get('#resultScope').textContent.includes('0–0.65 s / video 0.65 s · oxirgi tanlangan kadr 0.6 s'))
 })
