@@ -234,6 +234,7 @@ test('same 60-second upload: frame cap changes scope and synthetic 30s crossing 
   assert.ok(s.startsWith(fps===2?'Tayyor · to‘liq':'240 kadr limiti · qisman'),s)
   assert.ok(s.includes(`0–${end} s / video 60 s · oxirgi tanlangan kadr ${last} s`),s)
   assert.ok(p.get('#auditScope').textContent.includes(`Faqat 0–${end} s`))
+  assert.match(p.get('#auditScope').textContent,/oraliqning oxirgi chegarasi kirmaydi/)
   assert.equal((await p.resultCSV()).split('\n').length-1,count)
   p.manual();await p.button('#auditSave')
   assert.equal((await p.downloads.at(-1).blob.text()).split('\n')[0],'direction,frames,line_pct,manual,model,absolute_error')
@@ -248,10 +249,14 @@ test('same 60-second upload: frame cap changes scope and synthetic 30s crossing 
 })
 test('exact 240-frame boundary is complete, fractional duration ends at source duration',async()=>{
  const p=await page();p.video.duration=24;p.setting('#fps',10,'change')
+ // A change exactly at the endpoint would occur in frame 240, not sampled.
+ p.state.frames=Array.from({length:241},(_,f)=>[[100,f<240?-10:10]])
  await p.file();await p.button('#run')
  assert.match(p.get('#resultScope').textContent,/Tayyor · to‘liq · 240 kadr/)
  assert.ok(p.get('#resultScope').textContent.includes('0–24 s / video 24 s · oxirgi tanlangan kadr 23.9 s'))
- p.video.duration=.65;p.setting('#fps',5,'change');await p.file();await p.button('#run')
+ assert.equal(await p.resultCSV(),'frame,track,kind,direction')
+ assert.match(p.get('#auditScope').textContent,/oraliqning oxirgi chegarasi kirmaydi/)
+ p.state.frames=null;p.video.duration=.65;p.setting('#fps',5,'change');await p.file();await p.button('#run')
  assert.match(p.get('#resultScope').textContent,/Tayyor · to‘liq · 4 kadr/)
  assert.ok(p.get('#resultScope').textContent.includes('0–0.65 s / video 0.65 s · oxirgi tanlangan kadr 0.6 s'))
 })
