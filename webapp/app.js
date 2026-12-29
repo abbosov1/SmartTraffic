@@ -23,7 +23,7 @@ $('#totals').insertAdjacentHTML('afterend',`<div class="panel stack"><h2>Qo‘ld
 function audit(){
  const up=events.filter(e=>e.direction==='up').length,down=events.length-up,a=$('#refUp'),b=$('#refDown')
  const available=!busy&&history.length>0
- $('#auditScope').textContent=available?(sampleMode?'Faqat namunaning '+history.length+' kadrini sanang.':`Faqat ${interval(runScope)} oralig‘ida sanang (oxirgi tanlangan kadr ${seconds(runScope.last)}); kadrlar orasida hodisa o‘tkazib yuborilishi mumkin.`):'Aynan tahlil qilingan kadrlarni sanang.'
+ $('#auditScope').textContent=available?(sampleMode?'Faqat namunaning '+history.length+' kadrini sanang.':`Faqat ${interval(runScope)} oralig‘ida sanang (oraliqning oxirgi chegarasi kirmaydi; oxirgi tanlangan kadr ${seconds(runScope.last)}); kadrlar orasida hodisa o‘tkazib yuborilishi mumkin.`):'Aynan tahlil qilingan kadrlarni sanang.'
  a.disabled=b.disabled=!available
  const ok=available&&a.checkValidity()&&b.checkValidity()
  $('#auditSave').disabled=!ok
