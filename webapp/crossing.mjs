@@ -25,28 +25,90 @@ export function replay(sample, line) {
   return {events, history}
 }
 
-// Deterministic nearest-pair association. Consider all eligible pairs before
-// claiming a track; detector output order must not decide which vehicle wins.
+// Rectangular minimum-cost assignment (rows <= columns). Iteration order
+// breaks exact ties reproducibly; dummy columns represent unmatched boxes.
+function assign(cost) {
+ const n=cost.length,m=cost[0].length
+ const u=new Float64Array(n+1),v=new Float64Array(m+1)
+ const p=new Int32Array(m+1),way=new Int32Array(m+1)
+ for(let i=1;i<=n;i++){
+  p[0]=i
+  let j0=0
+  const min=new Float64Array(m+1).fill(Infinity),used=new Uint8Array(m+1)
+  do{
+   used[j0]=1
+   const i0=p[j0]
+   let delta=Infinity,j1=0
+   for(let j=1;j<=m;j++){
+    if(used[j])continue
+    const cur=cost[i0-1][j-1]-u[i0]-v[j]
+    if(cur<min[j]){min[j]=cur;way[j]=j0}
+    if(min[j]<delta){delta=min[j];j1=j}
+   }
+   for(let j=0;j<=m;j++){
+    if(used[j]){u[p[j]]+=delta;v[j]-=delta}
+    else min[j]-=delta
+   }
+   j0=j1
+  }while(p[j0]!==0)
+  do{
+   const j1=way[j0];p[j0]=p[j1];j0=j1
+  }while(j0!==0)
+ }
+ return p
+}
+
+// Maximize eligible matches before minimizing total predicted distance.
+// Solve independently per connected component of the gated same-class graph.
 export function associate(boxes, tracks, frame){
  const ordered=[...boxes].sort((a,b)=>{
   for(let i=0;i<4;i++){const delta=a[i]-b[i];if(delta)return delta}
   return a[4]<b[4]?-1:a[4]>b[4]?1:0
  })
- const pairs=[]
+ const edges=ordered.map(()=>new Map()),reverse=new Map()
  for(let j=0;j<ordered.length;j++){
   const [l,t,r,b,kind]=ordered[j],x=(l+r)/2,y=(t+b)/2
   const gate=Math.max(24,Math.hypot(r-l,b-t)*.95)
-  for(const [id,v] of tracks){
-   if(v.kind!==kind||frame-v.f>3)continue
-   const distance=Math.hypot(v.x+v.dx*(frame-v.f)-x,v.y+v.dy*(frame-v.f)-y)
-   if(distance<gate)pairs.push({j,id,distance})
+  for(const [id,w] of tracks){
+   if(w.kind!==kind||frame-w.f>3)continue
+   const d=Math.hypot(w.x+w.dx*(frame-w.f)-x,w.y+w.dy*(frame-w.f)-y)
+   if(d<gate){
+    edges[j].set(id,d)
+    if(!reverse.has(id))reverse.set(id,[])
+    reverse.get(id).push(j)
+   }
   }
  }
- pairs.sort((a,b)=>a.distance-b.distance||a.id-b.id||a.j-b.j)
- const claimed=new Set(),matched=new Map()
- for(const {j,id} of pairs){
-  if(claimed.has(id)||matched.has(ordered[j]))continue
-  claimed.add(id);matched.set(ordered[j],id)
+ const seen=new Set(),matched=new Map()
+ for(let j=0;j<ordered.length;j++){
+  if(seen.has(j)||!edges[j].size)continue
+  const rows=[j],ids=new Set()
+  seen.add(j)
+  let maxDistance=0
+  for(let k=0;k<rows.length;k++){
+   for(const [id,d] of edges[rows[k]]){
+    maxDistance=Math.max(maxDistance,d)
+    if(ids.has(id))continue
+    ids.add(id)
+    for(const row of reverse.get(id))
+     if(!seen.has(row)){seen.add(row);rows.push(row)}
+   }
+  }
+  rows.sort((a,b)=>a-b)
+  const cols=[...ids].sort((a,b)=>a-b)
+  // One additional match always beats any possible total-distance saving.
+  // A forbidden edge costs more than an always-available dummy column.
+  const penalty=(rows.length+1)*(maxDistance+1)
+  const cost=rows.map(row=>[
+   ...cols.map(id=>edges[row].get(id)??2*penalty),
+   ...Array(rows.length).fill(penalty)
+  ])
+  const p=assign(cost)
+  for(let k=1;k<=cols.length;k++){
+   if(!p[k])continue
+   const row=rows[p[k]-1],id=cols[k-1]
+   if(edges[row].has(id))matched.set(ordered[row],id)
+  }
  }
  return {ordered,matched}
 }
