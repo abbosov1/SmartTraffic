@@ -48,5 +48,36 @@ export function associate(boxes, tracks, frame){
   if(claimed.has(id)||matched.has(ordered[j]))continue
   claimed.add(id);matched.set(ordered[j],id)
  }
+ // Greedy is already optimal in count if every detection has a track.
+ // On small gated graphs, try a bounded single-displacement repair:
+ // an unmatched detection may take an occupied eligible track only if its
+ // current owner can move to a currently free eligible track. Each success
+ // adds exactly one match; no previously matched detection is left unassigned,
+ // and no change is attempted on dense graphs. This is not a global assignment optimizer.
+ const MAX_REPAIR_EDGES=4096, MAX_REPAIR_CHECKS=8192
+ if(matched.size===ordered.length||!pairs.length||pairs.length>MAX_REPAIR_EDGES)return {ordered,matched}
+ const byDetection=new Map(),owner=new Map()
+ for(const p of pairs){
+  if(!byDetection.has(p.j))byDetection.set(p.j,[])
+  byDetection.get(p.j).push(p)
+  if(matched.get(ordered[p.j])===p.id)owner.set(p.id,p.j)
+ }
+ let checks=0
+ repair:for(const j of [...byDetection.keys()].sort((a,b)=>a-b)){
+  if(matched.has(ordered[j]))continue
+  for(const p of byDetection.get(j)){
+   if(++checks>MAX_REPAIR_CHECKS)break repair
+   const k=owner.get(p.id)
+   if(k===undefined)continue
+   // Pairs are in the original nearest-distance/track-ID order.
+   for(const alt of byDetection.get(k)){
+    if(++checks>MAX_REPAIR_CHECKS)break repair
+    if(owner.has(alt.id))continue
+    matched.set(ordered[k],alt.id);owner.set(alt.id,k)
+    matched.set(ordered[j],p.id);owner.set(p.id,j)
+    continue repair
+   }
+  }
+ }
  return {ordered,matched}
 }

@@ -70,3 +70,14 @@ Yangi fayl tanlansa (hatto u ochilmasa), yuklashdan oldingi hisob va CSV eksport
 Bir kadrdagi bir xil turdagi transport aniqlamalari tartibiga bog‘lanib qolmaslik uchun barcha mos harakat masofalari saralanadi va har bir iz hamda aniqlama ko‘pi bilan bir marta bog‘lanadi. Brauzerda greedy nearest-pair, lokal Python’da Hungarian algoritmi ishlatiladi. Masofa chegarasi, 3 kadrli uzilish va chiziqdan o‘tishni tasdiqlash qoidalari o‘zgarmadi.
 
 Sintetik 6 kadrli, ikki transport qarama-qarshi yo‘nalishda o‘tadigan sinovda avval bir tartibda 2 ta, teskari tartibda 0 ta hodisa sanaldi; endi ikkala tartibda 2 ta (1 yuqoriga, 1 pastga). Har bir transport alohida ham tekshirilgan. Saqlangan 210 kadrli iz 56% chiziqda 7 ta hodisani saqlaydi. Bu dasturiy sinov; haqiqiy video yoki model aniqligining yangi bahosi emas. Model og‘irliklari o‘zgarmadi.
+
+
+## Cheklangan izni qayta bog‘lash (2026-12-29)
+
+Brauzerda avvalgi nearest-pair greedy saqlanadi. Kadrda bog‘lanmay qolgan aniqlama bo‘lsa, kichik moslik grafigida bitta mavjud juftni bo‘sh mos izga ko‘chirish orqali bitta yangi juft qo‘shishga urinadi. Mavjud juftlar soni kamaymaydi, tur va harakat bo‘yicha masofa filtri o‘zgarmaydi. Bu global optimal Hungarian emas: ikki yoki undan ko‘p ko‘chirish talab qilinadigan yo‘l tiklanmasligi mumkin.
+
+Qo‘shimcha qidiruv 4 096 tagacha mos juftlik va 8 192 tagacha tekshiruv bilan cheklangan. Juda zich grafikda aynan avvalgi greedy natija qaytariladi; limitga yetilsa faqat shu paytgacha muvaffaqiyatli tuzatilgan juftlar saqlanadi. Katta grafikda boshlang‘ich greedy hisobining o‘zi sekinlashishi mumkin, real vaqt kafolati yo‘q.
+
+To‘rt sintetik kadrdagi yaqin ikki iz avval ikkala tartibda 0 ta pastga o‘tish, endi ikkala tartibda 2 ta beradi. 1 000 deterministik sintetik grafikda 150 holatda jami 168 ta qo‘shimcha moslik, 850 holatda aynan avvalgi mosliklar saqlandi; hech birida moslik soni kamaymadi. Ikki ko‘chirishli misol, katta zich grafik, teng masofalar, tur va uzilish nazorati regressiya sinovlarida bor. 210 kadrli saqlangan izning 7 hodisasi o‘zgarmadi; bu namuna oldindan iz IDlarini saqlagan va yangi bog‘lash algoritmini tekshirmaydi. 300×900 va 900×300 sintetik zich stresslarda yangi qidiruv chetlab o‘tiladi va eski mosliklar aynan saqlanadi. Bu sintetik dasturiy sinovlar, haqiqiy transport izlash/aniqlash aniqligining yangi bahosi emas. Model og‘irliklari, video va hisob chizig‘i qoidalari o‘zgarmadi.
+
+`node --test test_crossing.mjs` orqali sinovlar va eski/yangi stress vaqtlari chiqariladi. Vaqt qurilma va yuklamaga bog‘liq.
