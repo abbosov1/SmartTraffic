@@ -17,12 +17,13 @@ html('#work',`<div class="panel stack">
 <div id="totals" class="grid3"></div></div>
 <div class="panel stack"><div class="between"><h2>Har bir kadrdagi transport soni</h2><button id="csv" class="light sm">Hodisalar · CSV ↓</button></div><small id="resultScope" role="status"></small><div id="chart"></div><div id="events"></div></div>`)
 const cv=$('#track'),ctx=cv.getContext('2d'),video=$('#src'),line=()=>+$('#line').value/100
-let events=[],history=[],source='',session,ort,cancel=false,sampleMode=true,videoReady=false,busy=false,stopped=false
+let events=[],history=[],source='',session,ort,cancel=false,sampleMode=true,videoReady=false,busy=false,runScope=null
 
-$('#totals').insertAdjacentHTML('afterend',`<div class="panel stack"><h2>Qo‘lda sanash bilan tekshirish</h2><small>Aynan tahlil qilingan kadrlarni sanang. Bir xil chiziq va ikki yo‘nalishni ishlating.</small><div class="fields"><label>↑ Yuqoriga<input id="refUp" type="number" step="1" min="0" required></label><label>↓ Pastga<input id="refDown" type="number" step="1" min="0" required></label></div><output id="countError" role="status"></output><button type="button" class="compact" id="auditSave">Solishtirish · CSV</button></div>`)
+$('#totals').insertAdjacentHTML('afterend',`<div class="panel stack"><h2>Qo‘lda sanash bilan tekshirish</h2><small><span id="auditScope">Aynan tahlil qilingan kadrlarni sanang.</span> Bir xil chiziq va ikki yo‘nalishni ishlating.</small><div class="fields"><label>↑ Yuqoriga<input id="refUp" type="number" step="1" min="0" required></label><label>↓ Pastga<input id="refDown" type="number" step="1" min="0" required></label></div><output id="countError" role="status"></output><button type="button" class="compact" id="auditSave">Solishtirish · CSV</button></div>`)
 function audit(){
  const up=events.filter(e=>e.direction==='up').length,down=events.length-up,a=$('#refUp'),b=$('#refDown')
  const available=!busy&&history.length>0
+ $('#auditScope').textContent=available?(sampleMode?'Faqat namunaning '+history.length+' kadrini sanang.':`Faqat ${interval(runScope)} oralig‘ida sanang (oxirgi tanlangan kadr ${seconds(runScope.last)}); kadrlar orasida hodisa o‘tkazib yuborilishi mumkin.`):'Aynan tahlil qilingan kadrlarni sanang.'
  a.disabled=b.disabled=!available
  const ok=available&&a.checkValidity()&&b.checkValidity()
  $('#auditSave').disabled=!ok
@@ -38,7 +39,13 @@ function syncControls(){
  $('#csv').disabled=busy||!history.length
  audit()
 }
-function clearAnalysis(){events=[];history=[];stopped=false;resetAudit();results()}
+function clearAnalysis(){events=[];history=[];runScope=null;resetAudit();results()}
+const seconds=n=>`${n} s`
+const interval=s=>`0–${seconds(s.end)}`
+const statusLabel=s=>({completed:'Tayyor · to‘liq',capped:'240 kadr limiti · qisman',stopped:'To‘xtatildi'}[s.status])
+function scopeText(s){
+ return `${statusLabel(s)} · ${s.frames} kadr · ${s.fps} kadr/s · tanlash oralig‘i ${interval(s)} / video ${seconds(s.duration)} · ${s.last===null?'kadr olinmadi':`oxirgi tanlangan kadr ${seconds(s.last)}`} · chiziq ${s.linePct}%`
+}
 function blank(){ctx.fillStyle='#102d32';ctx.fillRect(0,0,cv.width,cv.height);$('#at').textContent=''}
 
 const lineY=()=>cv.height*line()
@@ -65,7 +72,7 @@ function counts(){
 }
 function results(){
  syncControls()
- $('#resultScope').textContent=busy?'Jarayon davom etmoqda. Eksport yopiq.':!history.length?'Natija yo‘q.':sampleMode?`Namuna · ${history.length} kadr · chiziq ${$('#line').value}%`:`${stopped?'To‘xtatildi':'Tayyor'} · ${history.length} kadr · ${$('#fps').value} kadr/s · chiziq ${$('#line').value}%`
+ $('#resultScope').textContent=busy?'Jarayon davom etmoqda. Eksport yopiq.':sampleMode?`Namuna · ${history.length} kadr · chiziq ${$('#line').value}%`:runScope?scopeText(runScope):'Natija yo‘q.'
  if(history.length)counts();else html('#totals','<p>Natija yo‘q. Avval videoni tahlil qiling.</p>')
  html('#chart',history.length?plot([['Transport soni',history,'#00796a']]):'')
  html('#events',events.length?table(['Tasdiq kadri','Yo‘nalish','Tur','Iz'],events.map(e=>[e.frame+1,e.direction==='up'?'Yuqoriga':'Pastga',e.kind,e.track])):history.length?'Kesib o‘tish aniqlanmadi.':'')
@@ -80,7 +87,7 @@ function releaseVideo(){
  if(source)URL.revokeObjectURL(source)
  source='';videoReady=false;video.removeAttribute('src')
 }
-$('#reset').onclick=()=>{if(busy)return;releaseVideo();sampleMode=true;$('#videoFile').value='';$('#line').value=56;$('#height').textContent='56%';$('#title').textContent='Namunadagi transport izlari';$('#slider').hidden=$('#caption').hidden=false;cv.height=486;resetAudit();notice('');demo()}
+$('#reset').onclick=()=>{if(busy)return;releaseVideo();runScope=null;sampleMode=true;$('#videoFile').value='';$('#line').value=56;$('#height').textContent='56%';$('#title').textContent='Namunadagi transport izlari';$('#slider').hidden=$('#caption').hidden=false;cv.height=486;resetAudit();notice('');demo()}
 function changedSetting(message){
  if(busy)return
  if(sampleMode){resetAudit();demo();return}
@@ -133,7 +140,7 @@ $('#run').onclick=action(async()=>{
  try{
   draw([],0)
   if(!session){notice('YOLOv10n yuklanmoqda…');ort=await import('./ort.wasm.min.mjs');ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('./',location.href).href;session=await ort.InferenceSession.create('./yolo.onnx',{executionProviders:['wasm']})}
-  const fps=+$('#fps').value,N=Math.min(240,Math.ceil(video.duration*fps)),tracks=new Map()
+  const fps=+$('#fps').value,duration=video.duration,total=Math.ceil(duration*fps),N=Math.min(240,total),tracks=new Map(),linePct=+$('#line').value
   for(let f=0;f<N&&!cancel;f++){
    if(video.currentTime!==f/fps){const wait=ready('seeked');video.currentTime=f/fps;await wait}
    const boxes=await detect(),{ordered,matched}=associate(boxes,tracks,f)
@@ -147,8 +154,9 @@ $('#run').onclick=action(async()=>{
    }
    history.push(boxes.length);draw(boxes,f);counts();notice('Tahlil · '+(f+1)+' / '+N+' kadr')
   }
-  stopped=cancel
-  notice((cancel?'To‘xtatildi · ':'Tayyor · ')+history.length+' kadr tekshirildi.')
+  const frames=history.length,status=frames<N?'stopped':total>N?'capped':'completed'
+  runScope={fps,duration,linePct,frames,status,last:frames?(frames-1)/fps:null,end:Math.min(duration,frames/fps)}
+  notice(`${statusLabel(runScope)} · ${frames} kadr tekshirildi.`)
  }catch(error){clearAnalysis();blank();throw error}
  finally{busy=false;$('#stop').hidden=true;results()}
 })
