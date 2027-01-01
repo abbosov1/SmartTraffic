@@ -27,7 +27,7 @@ async function page(){
  const make=(id='')=>{
   let val=id==='#line'?56:id==='#fps'?5:id==='#frame'?90:''
   let events=new Map()
-  return {id,tagName:['#run','#stop','#reset','#csv','#auditSave'].includes(id)?'BUTTON':'INPUT',
+  return {id,tagName:['#run','#stop','#reset','#csv','#auditSave','#scopeSave'].includes(id)?'BUTTON':'INPUT',
    disabled:false,hidden:false,textContent:'',innerHTML:'',className:'',
    width:864,height:486,videoWidth:864,videoHeight:486,duration:.6,
    get value(){return String(val)},set value(v){val=v},get valueAsNumber(){return val===''?NaN:Number(val)},
@@ -102,25 +102,25 @@ test('new file immediately invalidates sample, even while media is pending',asyn
  const p=await page();p.manual()
  const el=p.get('#videoFile');el.fire('change');const pending=el.onchange({target:{files:[{name:'pending.mp4',size:10}]},currentTarget:el,preventDefault(){}})
  try{
-  assert.equal(p.get('#csv').disabled,true)
+  assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
   assert.equal(p.get('#auditSave').disabled,true)
   assert.equal(p.get('#reset').disabled,true)
   assert.equal(p.get('#videoFile').disabled,true)
   assert.equal(p.get('#events').innerHTML,'')
  }finally{p.video.fire('loadeddata');await pending}
  assert.equal(p.get('#run').disabled,false)
- assert.equal(p.get('#csv').disabled,true)
+ assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
 })
 
 test('oversized file and decode error cannot export an older source; reset restores sample',async()=>{
  const p=await page();await p.file('large.mp4',101e6,null)
  assert.equal(p.get('#run').disabled,true)
- assert.equal(p.get('#csv').disabled,true)
+ assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
  assert.equal(p.get('#auditSave').disabled,true)
  assert.equal(p.get('#events').innerHTML,'')
  await p.file('bad.mp4',10,'error')
  assert.equal(p.get('#run').disabled,true)
- assert.equal(p.get('#csv').disabled,true)
+ assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
  assert.equal(p.get('#events').innerHTML,'')
  await p.button('#reset')
  assert.equal((await p.resultCSV()).split('\n').length,8)
@@ -131,9 +131,9 @@ test('ordinary video run counts direction, then FPS change invalidates the resul
  assert.match(await p.resultCSV(),/\n3,1,car,down$/)
  p.manual();assert.equal(p.get('#auditSave').disabled,false)
  await p.button('#auditSave')
- assert.equal(await p.downloads.at(-1).blob.text(),'direction,frames,line_pct,manual,model,absolute_error\nup,3,56,0,0,0\ndown,3,56,0,1,1')
+ assert.equal(await p.downloads.at(-1).blob.text(),'direction,frames,line_pct,manual,model,absolute_error,source_kind,analysis_status,sampling_fps,video_duration_s,selection_end_exclusive_s,last_sample_s\nup,3,56,0,0,0,video,completed,5,0.6,0.6,0.4\ndown,3,56,0,1,1,video,completed,5,0.6,0.6,0.4')
  p.setting('#fps',10,'change')
- assert.equal(p.get('#csv').disabled,true)
+ assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
  assert.equal(p.get('#events').innerHTML,'')
  assert.equal(p.get('#auditSave').disabled,true)
  await p.button('#run')
@@ -145,7 +145,7 @@ test('line change requires analysis again; no new source on file picker cancella
  const before=await p.resultCSV();await p.cancelPicker()
  assert.equal(await p.resultCSV(),before)
  p.setting('#line',60,'input')
- assert.equal(p.get('#csv').disabled,true)
+ assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
  assert.equal(p.get('#events').innerHTML,'')
  assert.equal(p.get('#run').disabled,false)
 })
@@ -156,7 +156,7 @@ test('while an analysis runs, audit and exports stay unavailable; stop retains m
  const running=p.button('#run')
  try{
   while(!p.state.runs)await new Promise(resolve=>setImmediate(resolve))
-  assert.equal(p.get('#csv').disabled,true)
+  assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
   assert.equal(p.get('#refUp').disabled,true)
   assert.equal(p.get('#refDown').disabled,true)
   p.manual();assert.equal(p.get('#auditSave').disabled,true)
@@ -176,7 +176,7 @@ test('while an analysis runs, audit and exports stay unavailable; stop retains m
 test('model loading failure yields no export and allows retry',async()=>{
  const p=await page();await p.file();p.state.failLoad=true
  await p.button('#run')
- assert.equal(p.get('#csv').disabled,true)
+ assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
  assert.equal(p.get('#events').innerHTML,'')
  assert.match(p.get('#notice').textContent,/model load failed/)
  p.state.failLoad=false;await p.button('#run')
@@ -187,7 +187,7 @@ test('inference failure after a prior success cannot leave stale export or compa
  const p=await page();await p.file();await p.button('#run');p.manual()
  assert.equal(p.get('#auditSave').disabled,false)
  p.state.fail=true;await p.button('#run')
- assert.equal(p.get('#csv').disabled,true)
+ assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
  assert.equal(p.get('#auditSave').disabled,true)
  assert.equal(p.get('#events').innerHTML,'')
  assert.match(p.get('#notice').textContent,/inference failed/)
@@ -237,10 +237,10 @@ test('same 60-second upload: frame cap changes scope and synthetic 30s crossing 
   assert.match(p.get('#auditScope').textContent,/oraliqning oxirgi chegarasi kirmaydi/)
   assert.equal((await p.resultCSV()).split('\n').length-1,count)
   p.manual();await p.button('#auditSave')
-  assert.equal((await p.downloads.at(-1).blob.text()).split('\n')[0],'direction,frames,line_pct,manual,model,absolute_error')
+  assert.equal((await p.downloads.at(-1).blob.text()).split('\n')[0],'direction,frames,line_pct,manual,model,absolute_error,source_kind,analysis_status,sampling_fps,video_duration_s,selection_end_exclusive_s,last_sample_s')
   p.setting('#fps',fps===5?10:5,'change')
   assert.equal(p.get('#resultScope').textContent,'Natija yo‘q.')
-  assert.equal(p.get('#csv').disabled,true)
+  assert.equal(p.get('#csv').disabled,true);assert.equal(p.get('#scopeSave').disabled,true)
   await p.button('#reset')
   assert.match(p.get('#resultScope').textContent,/Namuna · 210 kadr/)
   assert.doesNotMatch(p.get('#resultScope').textContent,/video 60 s/)
@@ -259,4 +259,34 @@ test('exact 240-frame boundary is complete, fractional duration ends at source d
  p.state.frames=null;p.video.duration=.65;p.setting('#fps',5,'change');await p.file();await p.button('#run')
  assert.match(p.get('#resultScope').textContent,/Tayyor · to‘liq · 4 kadr/)
  assert.ok(p.get('#resultScope').textContent.includes('0–0.65 s / video 0.65 s · oxirgi tanlangan kadr 0.6 s'))
+})
+
+const scopeHeader='source_kind,analysis_status,analyzed_frames,analysis_line_pct,sampling_fps,video_duration_s,selection_end_exclusive_s,last_sample_s,crossings,up,down'
+async function scopeCSV(p){await p.button('#scopeSave');const d=p.downloads.at(-1);assert.equal(d.name,'analysis-scope.csv');return d.blob.text()}
+test('empty event CSV is not zero-duration: scope distinguishes capped 5/10 fps and preserves sample unknown time',async()=>{
+ const p=await page()
+ assert.equal(await scopeCSV(p),scopeHeader+'\nsample,sample,210,56,,,,,7,2,5')
+ for(const [fps,end,last] of [[5,48,47.8],[10,24,23.9]]){
+  p.video.duration=60;p.setting('#fps',fps,'change');p.state.frames=Array.from({length:240},()=>[])
+  await p.file();await p.button('#run')
+  assert.equal(await p.resultCSV(),'frame,track,kind,direction')
+  assert.equal(await scopeCSV(p),scopeHeader+`\nvideo,capped,240,56,${fps},60,${end},${last},0,0,0`)
+  p.manual();await p.button('#auditSave')
+  const audit=await p.downloads.at(-1).blob.text()
+  assert.ok(audit.endsWith(`down,240,56,0,0,0,video,capped,${fps},60,${end},${last}`))
+  p.setting('#line',55,'input');assert.equal(p.get('#scopeSave').disabled,true)
+  await p.button('#reset')
+ }
+})
+test('completed and stopped scopes retain actual sampled interval, not unprocessed video',async()=>{
+ const p=await page();await p.file();await p.button('#run')
+ assert.equal(await scopeCSV(p),scopeHeader+'\nvideo,completed,3,56,5,0.6,0.6,0.4,1,0,1')
+ let release;p.state.defer=new Promise(r=>release=r);const start=p.state.runs,running=p.button('#run')
+ try{
+  while(p.state.runs===start)await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(p.get('#scopeSave').disabled,true);await p.button('#stop')
+ }finally{release();await running}
+ assert.equal(await scopeCSV(p),scopeHeader+'\nvideo,stopped,1,56,5,0.6,0.2,0,0,0,0')
+ await p.cancelPicker();assert.equal(await scopeCSV(p),scopeHeader+'\nvideo,stopped,1,56,5,0.6,0.2,0,0,0,0')
+ p.state.fail=true;await p.button('#run');assert.equal(p.get('#scopeSave').disabled,true)
 })
