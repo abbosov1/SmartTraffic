@@ -93,3 +93,22 @@ Video tahlilida 240 ta kadr chegarasi o‘zgarmaydi. Yuklangan videoning davomiy
 ## CSV tahlil oralig‘i (2027-01-01)
 
 `analysis-scope.csv` bitta amaldagi tahlil yozuvini saqlaydi: manba turi, yakunlanish holati, tekshirilgan kadrlar, chiziq, fps, video davomiyligi, tanlash oralig‘ining kirmaydigan oxiri, oxirgi tanlangan kadr va yo‘nalishlar bo‘yicha jami sanoqlar. Hodisa bo‘lmasa ham alohida yozuv mavjud; `traffic.csv` eski ustunlarini saqlaydi va u bilan birga scope faylini saqlash kerak. `counts.csv` avvalgi oltita ustunni saqlaydi va scope maydonlarini qo‘shadi. Namunaning fps va vaqtlari noma’lum, bo‘sh qoldiriladi. Tahlil qilinmagan yoki 0 kadrli natija, jarayon va xatoda eksport yopiq; chiziq yoki fps o‘zgarsa eski natija bekor qilinadi. Bu hisobning qamrovi, model aniqligi emas.
+
+## Detektor sifatining tarixiy tashqi auditi (2027-01-01 tahlili)
+
+[2026-12-28 bir martalik audit](https://github.com/abbosov1/SmartTraffic/actions/runs/52183115433) avvaldan tanlangan, maxfiylik uchun xiralashtirilgan 24 ta kadrni 24 ta alohida harakatlanuvchi kamera videosidan baholagan. [Audit kodi](https://github.com/abbosov1/SmartTraffic/blob/dab70ffc08bba261d708453667d991fea02143a6/audit_external_detection.py) 94 ta inson belgilagan motorli transport qutisini `confidence >= 0.35` va bir-biriga moslangan `IoU >= 0.5` qoidasi bilan taqqoslagan. Bu yangi test emas; quyidagi xulosalar saqlangan haqiqiy CI logidan olingan. Auditdagi va [2027-01-01 manba versiyasidagi](https://github.com/abbosov1/SmartTraffic/blob/b8031e59d3874c3934db1095711d56ee0a13c9c0/webapp/app.js) detektor funksiyasi va sinflar xaritasi bir xil; [model SHA-256](https://github.com/abbosov1/SmartTraffic/blob/b8031e59d3874c3934db1095711d56ee0a13c9c0/web-assets.json) o‘sha auditdagidek.
+
+Sinfdan qat’i nazar (neutral), 31 TP, 3 FP, 63 FN: precision 91.18%, recall 32.98%, F1 48.44%. Transport turi ham mos bo‘lishi talab qilinganda (typed):
+
+| Tur | To‘g‘ri (TP) | Noto‘g‘ri (FP) | O‘tkazib yuborilgan (FN) | Haqiqiy belgi soni | Recall |
+|---|---:|---:|---:|---:|---:|
+| Car/SUV | 29 | 3 | 56 | 85 | 34.12% |
+| Truck | 0 | 2 | 6 | 6 | 0% |
+| Bus | 0 | 0 | 1 | 1 | 0% |
+| Motorcycle | 0 | 0 | 0 | 0 | Baholanmagan |
+
+Qolgan 2 ta noaniq Van/Other LV belgisi faqat sinfsiz taqqoslashda hisoblangan (typed auditda ularga ajratilgan bashoratlar: 0). Typed micro jami 29 TP/5 FP/63 FN, precision 85.29%, recall 31.52%, F1 46.03%. Yuk mashinasi/avtobus uchun namuna juda kichik, mototsikl belgisi esa mavjud emas. Shuning uchun bu turdagi aniqlikning umumiy bahosi emas.
+
+Kadr bo‘yicha jami aniqlamalar 31+3=34, haqiqiy belgilar 31+63=94. 24 kadrdagi mutlaq sanoq xatosi o‘rtachasi (MAE) 2.5: mutlaq farqlar yig‘indisi 60, jami yetishmayotgan sanoq ham 60. Demak bu namunadagi hech bir alohida kadrda bashorat qilingan **transport soni** inson belgilagan sanoqdan oshmagan; ayrim kadrlarda noto‘g‘ri deteksiya bo‘lishi mumkin. Bu chiziqdan o‘tish sanoqlari emas. Kadrlar taqsimoti: 21 kunduz, 1 tong/shom, 2 tun. Tunda ishlash aniqligi yoki kun-tun farqi bo‘yicha xulosa uchun yetarli alohida o‘lchov yo‘q. Har kadrning qutilari, ishonch ballari va berkilish bo‘yicha natijalar saqlanmagan; yangi per-class yoki per-night test sifatida ko‘rsatilmaydi.
+
+**Keyingi baholash sharti:** boshqa qonuniy, avvaldan muzlatilgan, kamera/video guruhlari ajratilgan statsionar kamera videolarida barcha turlar, berkilish, kunduz/tun, iz IDlari va chiziqdan o‘tish yo‘nalishi/vaqti mustaqil belgilanishi kerak. Detektor va tracker alohida, bir xil tahlil oralig‘ida tekshiriladi; model tanlashda ishlatilgan namunalardan mustaqil bo‘lgan holda, alohida test to‘plamida threshold va tur kesimidagi natijalar baholanadi. [Brauzer iz bog‘lash](https://github.com/abbosov1/SmartTraffic/blob/b8031e59d3874c3934db1095711d56ee0a13c9c0/webapp/crossing.mjs) tur mosligini talab qiladi: tur o‘zgarishi iz uzilishiga olib kelishi mumkin, lekin bu 24 ta alohida kadr bunday vaqtli xatoni isbotlamaydi. Model og‘irliklari, tracker, CSV va demo o‘zgarmadi; yangi dataset yuklanmadi va inferensiya bajarilmadi.
