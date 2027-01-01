@@ -1,5 +1,9 @@
 # Loyiha yangiliklari
 
+## 2027-01-01 · Detektor tur kesimida va sanoq xatosida
+
+[Tarixiy tashqi audit CI logi](https://github.com/abbosov1/SmartTraffic/actions/runs/52183115433) va [audit kodi](https://github.com/abbosov1/SmartTraffic/blob/dab70ffc08bba261d708453667d991fea02143a6/audit_external_detection.py) qayta ko‘rib chiqildi: sinfsiz 31/94 to‘g‘ri aniqlama (recall 32.98%), turi ham mos bo‘lganida car/SUV 29/85, truck 0/6, bus 0/1, motorcycle uchun namuna yo‘q. 24 kadrda 34 bashorat, 94 belgi, sanoq MAE 2.5: 24 × 2.5 = 60 va 94 − 34 = 60, shuning uchun hech bir kadrda jami transport soni ortiqcha baholanmagan. Bular 24 alohida harakatlanuvchi kamera kadrining tarixiy deteksiya natijalari, chiziqdan o‘tish yoki tun aniqligi emas. [README](README.md#detektor-sifatining-tarixiy-tashqi-auditi-2027-01-01-tahlili) yangi, guruhlar bo‘yicha mustaqil belgilangan statsionar kamera videosi baholash shartini bayon qiladi. Detektor/iz bog‘lash kodi, model og‘irliklari, ma’lumot va demo o‘zgarmadi; yangi inferensiya yoki yuklash bajarilmadi.
+
 ## 2026-12-28 · Hisob natijasining izchilligi
 
 Yangi fayl, chiziq yoki kadr chastotasi eski natijani bekor qiladi. Xato yoki davom etayotgan tahlil natijalari eksport qilinmaydi; ataylab to‘xtatilganda o‘lchangan qisman natija aniq belgilangan holda saqlanadi. Brauzer-handler sinovlari oldin 1/8, keyin 8/8; 210 kadrli izdan 7 ta hodisa o‘zgarmadi. Detektor qayta baholanmadi, og‘irliklar o‘zgarmadi.
