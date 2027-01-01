@@ -15,11 +15,19 @@ html('#work',`<div class="panel stack">
 <small>Video qurilmada qoladi. 100 MB gacha. Dastlabki 240 ta tanlangan kadr tekshiriladi. Model va hisoblash moduli taxminan 22 MB.</small>
 <div class="row"><button id="run" disabled>Videoni tahlil qilish →</button><button class="light" id="stop" hidden>To‘xtatish</button></div></div></div>
 <div id="totals" class="grid3"></div></div>
-<div class="panel stack"><div class="between"><h2>Har bir kadrdagi transport soni</h2><button id="csv" class="light sm">Hodisalar · CSV ↓</button></div><small id="resultScope" role="status"></small><div id="chart"></div><div id="events"></div></div>`)
+<div class="panel stack"><div class="between"><h2>Har bir kadrdagi transport soni</h2><div class="row"><button id="csv" class="light sm">Hodisalar · CSV ↓</button><button id="scopeSave" class="light sm">Tahlil oralig‘i · CSV ↓</button></div></div><small id="resultScope" role="status"></small><small>Hodisalar CSV bilan birga tahlil oralig‘i CSV ni ham saqlang; hodisalar bo‘lmagan natijada ham oralig‘ va jami sanoqlar mavjud.</small><div id="chart"></div><div id="events"></div></div>`)
 const cv=$('#track'),ctx=cv.getContext('2d'),video=$('#src'),line=()=>+$('#line').value/100
 let events=[],history=[],source='',session,ort,cancel=false,sampleMode=true,videoReady=false,busy=false,runScope=null
 
 $('#totals').insertAdjacentHTML('afterend',`<div class="panel stack"><h2>Qo‘lda sanash bilan tekshirish</h2><small><span id="auditScope">Aynan tahlil qilingan kadrlarni sanang.</span> Bir xil chiziq va ikki yo‘nalishni ishlating.</small><div class="fields"><label>↑ Yuqoriga<input id="refUp" type="number" step="1" min="0" required></label><label>↓ Pastga<input id="refDown" type="number" step="1" min="0" required></label></div><output id="countError" role="status"></output><button type="button" class="compact" id="auditSave">Solishtirish · CSV</button></div>`)
+function exportScope() {
+ const kind=sampleMode?'sample':'video'
+ const s=sampleMode?{frames:history.length,linePct:+$('#line').value,status:'sample'}:runScope
+ return [kind,s.status,s.frames,s.linePct,s.fps??'',s.duration??'',s.end??'',s.last??'']
+}
+const countScopeColumns='source_kind,analysis_status,sampling_fps,video_duration_s,selection_end_exclusive_s,last_sample_s'
+const countScope=()=>{const [kind,status,,,fps,duration,end,last]=exportScope();return [kind,status,fps,duration,end,last].join(',')}
+const scopeColumns='source_kind,analysis_status,analyzed_frames,analysis_line_pct,sampling_fps,video_duration_s,selection_end_exclusive_s,last_sample_s'
 function audit(){
  const up=events.filter(e=>e.direction==='up').length,down=events.length-up,a=$('#refUp'),b=$('#refDown')
  const available=!busy&&history.length>0
@@ -29,14 +37,14 @@ function audit(){
  $('#auditSave').disabled=!ok
  const du=Math.abs(up-a.valueAsNumber),dd=Math.abs(down-b.valueAsNumber)
  $('#countError').textContent=ok?`Mutlaq farq · ↑ ${du} · ↓ ${dd} · Ikki yo‘nalishda o‘rtacha ${(du+dd)/2}`:available?'Ikkala sanoqni ham kiriting.':'Avval tahlilni yakunlang.'
- $('#auditSave').onclick=()=>{if($('#auditSave').disabled)return;save('counts.csv',`direction,frames,line_pct,manual,model,absolute_error\nup,${history.length},${$('#line').value},${a.valueAsNumber},${up},${du}\ndown,${history.length},${$('#line').value},${b.valueAsNumber},${down},${dd}`)}
+ $('#auditSave').onclick=()=>{if($('#auditSave').disabled)return;save('counts.csv',`direction,frames,line_pct,manual,model,absolute_error,${countScopeColumns}\nup,${history.length},${$('#line').value},${a.valueAsNumber},${up},${du},${countScope()}\ndown,${history.length},${$('#line').value},${b.valueAsNumber},${down},${dd},${countScope()}`)}
 }
 function resetAudit(){$('#refUp').value=$('#refDown').value='';audit()}
 $('#refUp').oninput=$('#refDown').oninput=audit
 function syncControls(){
  for(const q of ['#line','#videoFile','#reset','#fps','#frame'])$(q).disabled=busy
  $('#run').disabled=busy||!videoReady
- $('#csv').disabled=busy||!history.length
+ $('#csv').disabled=$('#scopeSave').disabled=busy||!history.length
  audit()
 }
 function clearAnalysis(){events=[];history=[];runScope=null;resetAudit();results()}
@@ -160,5 +168,6 @@ $('#run').onclick=action(async()=>{
  }catch(error){clearAnalysis();blank();throw error}
  finally{busy=false;$('#stop').hidden=true;results()}
 })
+$('#scopeSave').onclick=()=>{if($('#scopeSave').disabled)return;const up=events.filter(e=>e.direction==='up').length;save('analysis-scope.csv',scopeColumns+',crossings,up,down\n'+[...exportScope(),events.length,up,events.length-up].join(','))}
 $('#csv').onclick=()=>{if($('#csv').disabled)return;save('traffic.csv',['frame,track,kind,direction',...events.map(e=>[e.frame+1,e.track,e.kind,e.direction].join(','))].join('\n'))}
 demo()
