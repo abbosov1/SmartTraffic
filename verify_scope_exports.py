@@ -56,7 +56,8 @@ if __name__=="__main__":
     prior=subprocess.check_output(["git","show",BASE+":webapp/app.js"],cwd=ROOT)
     with tempfile.TemporaryDirectory() as td:
         f=Path(td)/"synthetic.mp4"
-        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i","color=c=blue:s=160x90:r=10:d=60","-c:v","libx264","-pix_fmt","yuv420p",str(f)],check=True)
+        import imageio_ffmpeg
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),"-y","-loglevel","error","-f","lavfi","-i","color=c=blue:s=160x90:r=10:d=60","-c:v","libx264","-pix_fmt","yuv420p",str(f)],check=True)
         server=ThreadingHTTPServer(("127.0.0.1",0),lambda *a,**kw:SimpleHTTPRequestHandler(*a,directory=str(ROOT/"webapp"),**kw))
         t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
         try:
