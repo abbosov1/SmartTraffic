@@ -42,7 +42,7 @@ python experiment.py
 
 ## Chiziqdan o‘tishni tasdiqlash
 
-Transport yangi tomonda ketma-ket ikki kuzatuv davomida qolsa va kamida uchta kuzatuv mavjud bo‘lsa, bir marta sanaladi. Orada neytral zonaga yoki boshlang‘ich tomonga qaytish tasdiqni bekor qiladi. Chiziq atrofidagi 3 piksellik tebranish hisobga olinmaydi. Masalan, −6, +6, +8 siljishlari bitta o‘tish beradi. 56% chiziqda saqlangan 210 kadrdan yana 7 ta o‘tish chiqdi, 2 tasi yuqoriga.
+Transport yangi tomonda ketma-ket ikki kuzatuv davomida qolsa va kamida uchta kuzatuv mavjud bo‘lsa, bir marta sanaladi. Orada neytral zonaga yoki boshlang‘ich tomonga qaytish tasdiqni bekor qiladi. Chiziqning har ikki tomonidagi 3 pikselgacha bo‘lgan masofa neytral zona hisoblanadi (brauzerdagi ichki koordinata birliklarida; quyidagi taqqoslashga qarang). Masalan, −6, +6, +8 siljishlari bitta o‘tish beradi. 56% chiziqda saqlangan 210 kadrdan yana 7 ta o‘tish chiqdi, 2 tasi yuqoriga.
 
 Jadvalda tasdiqlangan kadr ko‘rsatiladi. Namuna qo‘lda belgilanmagan. Tur noto‘g‘ri aniqlansa yoki obyekt berkilsa, iz uzilishi mumkin.
 
@@ -112,3 +112,19 @@ Qolgan 2 ta noaniq Van/Other LV belgisi faqat sinfsiz taqqoslashda hisoblangan (
 Kadr bo‘yicha jami aniqlamalar 31+3=34, haqiqiy belgilar 31+63=94. 24 kadrdagi mutlaq sanoq xatosi o‘rtachasi (MAE) 2.5: mutlaq farqlar yig‘indisi 60, jami yetishmayotgan sanoq ham 60. Demak bu namunadagi hech bir alohida kadrda bashorat qilingan **transport soni** inson belgilagan sanoqdan oshmagan; ayrim kadrlarda noto‘g‘ri deteksiya bo‘lishi mumkin. Bu chiziqdan o‘tish sanoqlari emas. Kadrlar taqsimoti: 21 kunduz, 1 tong/shom, 2 tun. Tunda ishlash aniqligi yoki kun-tun farqi bo‘yicha xulosa uchun yetarli alohida o‘lchov yo‘q. Auditning saqlangan logida har bir kadrning bashorat qutilari, ishonch ballari va berkilish bo‘yicha alohida natijalar yo‘q; yangi per-class yoki per-night test sifatida ko‘rsatilmaydi.
 
 **Keyingi baholash sharti:** boshqa qonuniy, avvaldan muzlatilgan, kamera/video guruhlari ajratilgan statsionar kamera videolarida barcha turlar, berkilish, kunduz/tun, iz IDlari va chiziqdan o‘tish yo‘nalishi/vaqti mustaqil belgilanishi kerak. Detektor va tracker alohida, bir xil tahlil oralig‘ida tekshiriladi; model tanlashda ishlatilgan namunalardan mustaqil bo‘lgan holda, alohida test to‘plamida threshold va tur kesimidagi natijalar baholanadi. [Brauzer iz bog‘lash](https://github.com/abbosov1/SmartTraffic/blob/b8031e59d3874c3934db1095711d56ee0a13c9c0/webapp/crossing.mjs) tur mosligini talab qiladi: tur o‘zgarishi iz uzilishiga olib kelishi mumkin, lekin bu 24 ta alohida kadr bunday vaqtli xatoni isbotlamaydi. Model og‘irliklari, tracker, CSV va demo o‘zgarmadi; yangi dataset yuklanmadi va inferensiya bajarilmadi.
+
+## Brauzer hisob koordinatalari bo‘yicha diagnostika (2027-01-02)
+
+Saqlangan izlarni qayta hisoblashda neytral zonaning yarim kengligi 3 / 2160 = 0.139% (asl 3840 × 2160 iz koordinatalari); 16:9 yuklangan videoda 3 / 486 = 0.617% (864 × 486 tahlil kanvasi), ya’ni balandlikka nisbatan taxminan 4.44 marta kengroq. Boshqa tomonlar nisbatida kanvas balandligi o‘zgaradi. Bu CSS o‘lchami emas. Hozirgi brauzer qoidasi har ikkala rejimda ham ichki koordinatadagi 3 piksel chegarasini ishlatadi; namuna yuklangan video uchun aynan bir xil neytral zonani tekshirmaydi.
+
+`node --test test_crossing.mjs` sinovida ayni 210 kadr, iz IDlari, turlari, kadrlar tartibi va nisbiy quti koordinatalari ikki o‘lchamdagi ifodada taqqoslandi. 15–85% oralig‘idagi 71 chiziqdan 10 tasida jami yoki yo‘nalish sanoqlari, 49 tasida hodisalar ketma-ketligi (jumladan tasdiqlash kadrlari) farq qildi. Masalan:
+
+| Chiziq | Asl 2160 balandlik (jami / ↑ / ↓) | 486 balandlik (jami / ↑ / ↓) |
+|---|---:|---:|
+| 42% | 5 / 2 / 3 | 3 / 2 / 1 |
+| 54% | 7 / 3 / 4 | 7 / 2 / 5 |
+| 56% | 7 / 2 / 5 | 7 / 2 / 5 |
+
+56% da ham tasdiq kadrlari aynan bir xil emas. Kichik ifodani asl balandlik birliklariga qaytargan sinovda 71 holatning barchasidagi hodisalar va kadr sanoqlari asl natijaga aynan mos keldi. Sintetik nisbiy masofalar −0.010, −0.007, +0.004, +0.005 uchun asl ifodada bitta pastga o‘tish, 486 balandlikda esa 0; asl birliklarga qaytarishda bitta o‘tish chiqdi. Bu faqat diagnostika: umumiy koordinata konvensiyasi hali yangi sozlama sifatida qo‘shilmagan.
+
+Qaysi chegara yaxshiroq ekanini mazkur izlar isbotlamaydi. Iz bog‘lashdagi masofa filtri, haqiqiy videoda YOLO inferensiyasi va detektor natijalari bu sinovga kirmagan. Mustaqil belgilangan o‘tishlar bilan yolg‘on va o‘tkazib yuborilgan hodisalarni alohida tekshirmasdan chegarani o‘zgartirmaymiz. Brauzer xatti-harakati, standart qiymatlar, CSV, namuna, model va demo o‘zgarmadi; yangi video yuklanmadi.
