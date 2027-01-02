@@ -196,3 +196,68 @@ test('dense and Hall-deficient stress stay exact greedy, report timing without f
   console.log('association stress',mode,JSON.stringify({detections:n,tracks:m,matches:now.matched.size,greedy_ms:Math.round(mid-start),candidate_ms:Math.round(end-mid)}))
  }
 })
+
+// Diagnostic only: identical frozen track IDs, kinds, frame order and normalized
+ // box paths, represented at two image sizes. This does not run detection or
+ // association, and the recorded differences do not rank either band by accuracy.
+const resizeTrace=(trace,width,height)=>({
+ ...trace,w:width,h:height,frames:trace.frames.map(boxes=>boxes.map(([l,t,r,b,kind,id])=>
+  [l*width/trace.w,t*height/trace.h,r*width/trace.w,b*height/trace.h,kind,id]))
+})
+const directionalSummary=({events})=>{
+ const up=events.filter(event=>event.direction==='up').length
+ return [events.length,up,events.length-up]
+}
+const confirmationFrames=({events})=>events.map(({frame})=>frame)
+
+test('legacy pixel-band coordinate diagnostic: 71 identical-track replay pairs',()=>{
+ const trace=JSON.parse(readFileSync(new URL('./webapp/trace.json',import.meta.url)))
+ assert.deepEqual([trace.w,trace.h,trace.frames.length],[3840,2160,210])
+ // The video canvas for the same 16:9 aspect ratio is 864x486.
+ const scaled=resizeTrace(trace,864,486)
+ const reference=resizeTrace(scaled,trace.w,trace.h)
+ const summaryDiffs=[],eventDiffs=[]
+ for(let percent=15;percent<=85;percent++){
+  const line=percent/100
+  const original=replay(trace,line),smaller=replay(scaled,line)
+  assert.equal(original.history.length,210)
+  assert.deepEqual(smaller.history,original.history)
+  // Diagnostic shared coordinate convention only: re-express the smaller
+  // representation back in the pinned trace's units, not a production setting.
+  assert.deepEqual(replay(reference,line),original,`reference units at ${percent}%`)
+  const a=directionalSummary(original),b=directionalSummary(smaller)
+  if(a.some((value,i)=>value!==b[i]))summaryDiffs.push(percent)
+  if(JSON.stringify(original.events)!==JSON.stringify(smaller.events))eventDiffs.push(percent)
+  if(percent===42){
+   assert.deepEqual([a,b],[[5,2,3],[3,2,1]])
+  }else if(percent===54){
+   assert.deepEqual([a,b],[[7,3,4],[7,2,5]])
+   assert.equal(original.events.find(event=>event.track===4).direction,'up')
+   assert.equal(smaller.events.find(event=>event.track===4).direction,'down')
+  }else if(percent===56){
+   assert.deepEqual([a,b],[[7,2,5],[7,2,5]])
+   assert.deepEqual(confirmationFrames(original),[5,10,11,11,41,104,173])
+   assert.deepEqual(confirmationFrames(smaller),[6,10,11,12,42,105,174])
+  }
+ }
+ assert.deepEqual(summaryDiffs,[34,37,38,42,43,53,54,62,82,85])
+ assert.deepEqual(eventDiffs,[34,35,36,37,38,39,40,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,68,69,70,71,73,74,75,76,77,78,79,80,81,82,83,84,85])
+ console.log('legacy coordinate diagnostic',JSON.stringify({frames:trace.frames.length,positions:71,summary_differences:summaryDiffs.length,event_sequence_differences:eventDiffs.length,reference_reexpression_equal:71}))
+})
+
+test('legacy pixel band: synthetic signed-distance control versus reference reexpression',()=>{
+ const normalized=[-.010,-.007,.004,.005]
+ const detect=distances=>{
+  let state
+  const result=[]
+  for(const [frame,distance] of distances.entries()){
+   state=crossing(state,distance,frame)
+   if(state.direction)result.push([frame,state.direction])
+  }
+  return result
+ }
+ const original=normalized.map(d=>d*2160),smaller=normalized.map(d=>d*486)
+ assert.deepEqual(detect(original),[[3,'down']])
+ assert.deepEqual(detect(smaller),[])
+ assert.deepEqual(detect(smaller.map(d=>d*2160/486)),[[3,'down']])
+})
